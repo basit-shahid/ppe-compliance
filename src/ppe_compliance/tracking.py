@@ -14,6 +14,7 @@ from ppe_compliance.association import iou
 
 REVIEW = "review required"
 PPE = "PPE detected"
+VIOLATION = "potential violation"
 
 
 @dataclass(frozen=True)
@@ -141,15 +142,20 @@ class WorkerTracker:
                 track.confirmed = instant
                 self._event(events,"status_changed",track,at,previous,"Consistent current observations")
             # Unknown evidence is never displayed as green, even during debounce.
-            display = instant if instant != PPE else (PPE if confirmed else REVIEW)
+            # A violation alarm also needs repeated evidence, so a single noisy
+            # frame never raises it; meanwhile the worker is shown as review.
+            display = instant if instant == REVIEW or confirmed else REVIEW
             if display == REVIEW and instant == PPE:
                 worker["reasons"].insert(0,"Confirming repeated PPE evidence before showing green")
+            elif display == REVIEW and instant == VIOLATION:
+                worker["reasons"].insert(0,"Confirming repeated missing-PPE evidence before raising a violation")
             worker["frame_worker_id"] = worker["worker_id"]
             worker["worker_id"] = worker["track_id"] = identifier
             worker["instant_status"] = worker["status"]
             worker["status"] = display
-            worker["display_label"] = ("Checking PPE"
-                                       if instant == PPE and display != PPE else display)
+            worker["display_label"] = ("Checking PPE" if instant == PPE and display != PPE else
+                                       "Confirming violation" if instant == VIOLATION and display != VIOLATION
+                                       else display)
             worker["tracking"] = {"identity_ambiguous":index in ambiguous,"confirmed_status":track.confirmed,
                                    "candidate_status":instant,"candidate_observations":track.observations,
                                    "candidate_seconds":round(at-track.candidate_since,6)}

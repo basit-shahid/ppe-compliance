@@ -38,8 +38,13 @@ def _validate_visibility(visibility, workers, source_sha256):
     return entries
 
 
-def assess_detections(report, source_sha256, rules=None, visibility=None):
-    """Assess detections without I/O. Optional visibility is explicit human input."""
+def assess_detections(report, source_sha256, rules=None, visibility=None, pose_rules=None):
+    """Assess detections without I/O.
+
+    Optional ``visibility`` is explicit human input. When the detector report
+    also carries pose keypoints (``report["poses"]``), head/torso visibility is
+    decided automatically; a human value, when supplied, always takes priority.
+    """
     rules = rules or AssociationRules()
     names = {name.casefold() for name in report["model_classes"].values()}
     if not {"person", "helmet", "vest"} <= names:
@@ -47,13 +52,32 @@ def assess_detections(report, source_sha256, rules=None, visibility=None):
     workers, unmatched = associate_ppe(report["detections"], report["image_width"], report["image_height"],
                                        report["image_size"], rules)
     entries = _validate_visibility(visibility, workers, source_sha256)
+    poses = report.get("poses")
+    auto, held = {}, {}
+    if poses is not None:
+        from ppe_compliance.pose import held_helmet_notes, pose_evidence, pose_helmet_rescue
+
+        auto = pose_evidence(workers, poses, pose_rules)
+        unmatched = pose_helmet_rescue(workers, unmatched, report["detections"], auto, pose_rules)
+        held = held_helmet_notes(workers, unmatched, report["detections"], auto)
     for worker in workers:
-        entry = entries.get(worker["worker_id"], {})
+        human = entries.get(worker["worker_id"], {})
+        machine = auto.get(worker["worker_id"], {})
+        entry, sources = {}, {}
+        for region in ("head_visible", "torso_visible"):
+            if human.get(region) is not None:
+                entry[region], sources[region] = human[region], "reviewer"
+            elif machine.get(region) is not None:
+                entry[region], sources[region] = machine[region], "pose keypoints"
+        if poses is not None:
+            worker["pose"] = {key: machine.get(key) for key in ("pose_matched", "pose_iou", "head_visible", "torso_visible")}
         reasons = list(worker["quality_issues"])
-        unconfirmed = []
+        unconfirmed, pose_missing = [], []
         for kind, region in (("helmet", "head_visible"), ("vest", "torso_visible")):
             evidence = worker[kind]
             evidence["region_visible"] = entry.get(region)
+            if region in sources:
+                evidence["region_visible_source"] = sources[region]
             state = evidence["state"]
             if entry.get(region) is False:
                 reasons.append(f"{kind}: region marked not clearly visible by reviewer")
@@ -63,7 +87,26 @@ def assess_detections(report, source_sha256, rules=None, visibility=None):
                 unconfirmed.append(kind)
                 if entry.get(region) is not True:
                     reasons.append(f"{kind}: no match and region visibility unknown")
-        if reasons:
+                elif sources.get(region) == "pose keypoints":
+                    pose_missing.append(kind)
+        # Pose-confirmed absence: the region was seen by the pose model and no
+        # matching PPE was found. A border crop (e.g. upper-body webcam view) or
+        # an unseen *other* region does not hide it; weak, tiny or overlapping
+        # workers stay in review because the keypoints may belong to someone else.
+        blocking = [r for r in worker["quality_issues"] if not r.startswith("person touches image border")]
+        if (sources.get("head_visible") == sources.get("torso_visible") == "pose keypoints"
+                and entry.get("head_visible") is True and entry.get("torso_visible") is True):
+            # Both regions were seen by the pose model, so a border crop cannot hide them.
+            reasons = [r for r in reasons if not r.startswith("person touches image border")]
+        if pose_missing and not blocking:
+            worker["status"] = "potential violation"
+            violations = []
+            for kind in pose_missing:
+                region = "head" if kind == "helmet" else "torso"
+                note = f" ({held[worker['worker_id']]})" if kind == "helmet" and worker["worker_id"] in held else ""
+                violations.append(f"no {kind} detected although the {region} is visible (pose keypoints){note}")
+            reasons = violations + [f"also: {reason}" for reason in reasons]
+        elif reasons:
             worker["status"] = "review required"
         elif unconfirmed:
             worker["status"] = "potential violation"
@@ -73,12 +116,14 @@ def assess_detections(report, source_sha256, rules=None, visibility=None):
             reasons = ["Both required items have plausible region matches; wearing state is not proven"]
         worker["reasons"] = reasons
     counts = Counter(w["status"] for w in workers)
-    return {"schema_version": 1, "source": report["source"], "source_sha256": source_sha256,
+    result = {"schema_version": 1, "source": report["source"], "source_sha256": source_sha256,
             "weights": report["weights"], "image_width": report["image_width"],
             "weights_sha256": report.get("weights_sha256"), "device": report.get("device"),
             "image_height": report["image_height"], "image_size": report["image_size"],
             "detection_confidence": report["confidence_threshold"], "rules": asdict(rules),
-            "visibility_source": "human-reviewed file" if visibility is not None else "not supplied",
+            "visibility_source": ("human-reviewed file + pose keypoints" if visibility is not None and poses is not None
+                                  else "human-reviewed file" if visibility is not None
+                                  else "pose keypoints (automatic)" if poses is not None else "not supplied"),
             "worker_id_scope": "frame-local, ordered by person bounding box; not tracking IDs",
             "detection_id_scope": "zero-based index into companion detections.json detections list",
             "workers": workers, "unmatched_equipment": unmatched,
@@ -86,3 +131,8 @@ def assess_detections(report, source_sha256, rules=None, visibility=None):
             "summary": {"workers": len(workers), **{status: counts[status] for status in
                         ("PPE detected", "potential violation", "review required")}},
             "note": "Heuristic visible-PPE assessment, not a safety guarantee. Missing detections do not prove absence. No detected workers does not establish an empty or safe scene."}
+    if poses is not None:
+        result["pose_weights"] = report.get("pose_weights")
+        result["note"] += (" Pose keypoints decide head/torso visibility automatically: a visible region without"
+                           " the matching PPE is a potential violation; unseen regions stay in review.")
+    return result
