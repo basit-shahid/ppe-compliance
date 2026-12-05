@@ -21,6 +21,59 @@ from ppe_compliance.rendering import draw_assessment, resize_frame
 from ppe_compliance.tracking import WorkerTracker
 
 
+STREAM_SCHEMES = ("rtsp://", "rtsps://", "http://", "https://", "rtmp://", "udp://", "tcp://")
+
+
+def is_stream_url(value):
+    return isinstance(value, str) and value.strip().lower().startswith(STREAM_SCHEMES)
+
+
+def redact_url(url):
+    """Hide user:password in camera URLs before they reach logs or reports."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    parts = urlsplit(url)
+    if parts.username or parts.password:
+        host = parts.hostname or ""
+        if parts.port:
+            host += f":{parts.port}"
+        parts = parts._replace(netloc=f"***@{host}")
+    return urlunsplit(parts)
+
+
+@contextmanager
+def stream_camera_context(url, timeout_seconds=10.):
+    """Network camera: phone IP-camera apps (HTTP/MJPEG) or CCTV/DVR RTSP streams.
+
+    Uses FFmpeg with a small buffer so the low-latency reader sees recent frames.
+    Typical URLs: IP Webcam app http://PHONE-IP:8080/video, DroidCam
+    http://PHONE-IP:4747/video, Hikvision rtsp://USER:PASS@DVR-IP:554/Streaming/Channels/101,
+    Dahua rtsp://USER:PASS@DVR-IP:554/cam/realmonitor?channel=1&subtype=0.
+    """
+    import os
+    import cv2
+
+    if not is_stream_url(url):
+        raise ValueError("Stream URL must start with rtsp://, http://, https://, rtmp://, udp:// or tcp://")
+    if url.lower().startswith("rtsp") and "OPENCV_FFMPEG_CAPTURE_OPTIONS" not in os.environ:
+        # TCP survives the lossy Wi-Fi/4G links common on sites better than UDP.
+        os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
+    capture = cv2.VideoCapture(url, cv2.CAP_FFMPEG,
+                               [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, int(timeout_seconds*1000),
+                                cv2.CAP_PROP_READ_TIMEOUT_MSEC, int(timeout_seconds*1000)])
+    try:
+        if not capture.isOpened():
+            raise RuntimeError(f"Cannot open stream {redact_url(url)}; check the URL, Wi-Fi/network and camera password")
+        capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        yield capture, {"backend": "ffmpeg-stream", "stream": redact_url(url),
+                        "stream_width": capture.get(cv2.CAP_PROP_FRAME_WIDTH),
+                        "stream_height": capture.get(cv2.CAP_PROP_FRAME_HEIGHT),
+                        "stream_fps": fps if math.isfinite(fps) else None}
+    finally:
+        capture.release()
+
+
 @contextmanager
 def local_camera_context(index, backend="auto", exposure=None, brightness=None, width=None, height=None, fps=None):
     """Local camera compatibility controls for the independent live capture owner.
@@ -95,6 +148,15 @@ def local_camera_context(index, backend="auto", exposure=None, brightness=None, 
                 except Exception as error:
                     warnings.append(f"Could not restore {name}: {error}")
             capture.release()
+
+
+def snapshot_due(memo, event, cooldown_seconds=30.):
+    """At most one snapshot per tracked worker per cooldown; the event is still logged."""
+    last = memo.get(event["track_id"])
+    if last is not None and event["time_seconds"]-last < cooldown_seconds:
+        return False
+    memo[event["track_id"]] = event["time_seconds"]
+    return True
 
 
 def save_violation_snapshot(run_dir, event, image, frame_index):
@@ -173,6 +235,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
     detector = None
     processed = 0
     violation_snapshots = 0
+    snapshot_memo = {}
     rejected_detections = frames_with_rejections = 0
     totals = Counter()
     first_frame_seconds = None
@@ -316,7 +379,8 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                                         detail=detail, show_scores=show_scores, fit=fit)
             if tracker:
                 for event in assessment.get('status_events',[]):
-                    if event.get('type') == 'status_changed' and event.get('status') == 'potential violation':
+                    if (event.get('type') == 'status_changed' and event.get('status') == 'potential violation'
+                            and snapshot_due(snapshot_memo, event)):
                         event['snapshot'] = save_violation_snapshot(run_dir, event, annotated, processed)
                         violation_snapshots += event['snapshot'] is not None
                     event_log.write(json.dumps(event)+'\n')

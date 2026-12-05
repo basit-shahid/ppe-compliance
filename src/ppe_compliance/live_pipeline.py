@@ -118,7 +118,10 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
     """
     import cv2
 
-    if type(camera) is not int or camera < 0:
+    from ppe_compliance.video_pipeline import is_stream_url, redact_url, snapshot_due
+
+    stream = is_stream_url(camera)
+    if not stream and (type(camera) is not int or camera < 0):
         raise ValueError("Camera index must be nonnegative")
     if any(value is not None and not callable(value) for value in (on_preview, stop_requested)):
         raise ValueError('Preview and stop hooks must be callable')
@@ -157,11 +160,17 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
 
     def acquire():
         try:
-            context = capture_context_factory or (lambda: default_camera(camera))
+            if capture_context_factory:
+                context = capture_context_factory
+            elif stream:
+                from ppe_compliance.video_pipeline import stream_camera_context
+                context = lambda: stream_camera_context(camera)
+            else:
+                context = lambda: default_camera(camera)
             with context() as (capture, info):
                 state["camera"] = info
                 if not capture.isOpened():
-                    raise RuntimeError(f"Cannot open camera {camera}")
+                    raise RuntimeError(f"Cannot open camera {redact_url(camera) if stream else camera}")
                 resolution = None
                 while not stop.is_set():
                     ok, image = capture.read()
@@ -219,7 +228,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                 # Protect capture/preview pixels from downstream model mutation.
                 image = packet.frame.copy()
                 prediction_started = perf_counter()
-                _, raw = detector.detect(image, f"camera:{camera}#capture={packet.sequence}")
+                _, raw = detector.detect(image, f"{'stream:'+redact_url(camera) if stream else 'camera:'+str(camera)}#capture={packet.sequence}")
                 if stop.is_set():
                     break
                 assessment = assess_detections(raw, hashlib.sha256(packet.frame.tobytes()).hexdigest(), rules)
@@ -237,7 +246,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                     break
                 if event_log:
                     for event in assessment.get("status_events",[]):
-                        if event.get("type") == "status_changed" and event.get("status") == "potential violation":
+                        if (event.get("type") == "status_changed" and event.get("status") == "potential violation"
+                                and snapshot_due(state.setdefault("snapshot_memo", {}), event)):
                             from ppe_compliance.video_pipeline import save_violation_snapshot
                             event["snapshot"] = save_violation_snapshot(run_dir, event, annotated, packet.sequence)
                             state["violation_snapshots"] = state.get("violation_snapshots", 0) + (event["snapshot"] is not None)
@@ -428,7 +438,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             packages[name] = None
     summary = {"schema_version":1,"mode":"latest-frame", "status":"failed" if error else "stopped",
         "stop_reason":"shutdown_timeout" if unfinished else reason,"error":error,"run_directory":str(run_dir),
-        "source":f"camera:{camera}","image_size":image_size,"device":device,"confidence_threshold":confidence,
+        "source":f"stream:{redact_url(camera)}" if stream else f"camera:{camera}","image_size":image_size,"device":device,"confidence_threshold":confidence,
         "source_resolution":state["source_resolution"],"platform":platform.platform(),
         "python":platform.python_version(),"packages":packages,
         "weights":str(weights),"weights_sha256":state["weights_sha256"],"camera":state["camera"],
