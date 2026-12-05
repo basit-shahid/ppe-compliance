@@ -108,7 +108,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                  max_frames=None, duration=None, record=False, output_fps=10.,
                  stale_after=.5, capture_context_factory=None, on_progress=None,
                  shutdown_timeout=30., tracking=False, view="dashboard", focus="live",
-                 preview_width=1280, preview_fps=60., on_preview=None, stop_requested=None):
+                 preview_width=1280, preview_fps=60., on_preview=None, stop_requested=None,
+                 pose_weights=None):
     """Run low-latency webcam processing. Capture and inference each own their I/O.
 
     Recording is opt-in and contains analyzed frames only, not the smooth pane.
@@ -199,7 +200,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             if stop.is_set():
                 return
             load_started = perf_counter()
-            detector = FrameDetector(weights, confidence, image_size, device)
+            detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
             state["model_load_seconds"] = perf_counter()-load_started
             state["weights_sha256"] = detector.weights_sha256
             if not {"person","helmet","vest"} <= {name.casefold() for name in detector.model_classes.values()}:
@@ -236,6 +237,10 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                     break
                 if event_log:
                     for event in assessment.get("status_events",[]):
+                        if event.get("type") == "status_changed" and event.get("status") == "potential violation":
+                            from ppe_compliance.video_pipeline import save_violation_snapshot
+                            event["snapshot"] = save_violation_snapshot(run_dir, event, annotated, packet.sequence)
+                            state["violation_snapshots"] = state.get("violation_snapshots", 0) + (event["snapshot"] is not None)
                         event_log.write(json.dumps(event)+"\n")
                         state["status_events_written"] += 1
                     event_log.flush()
@@ -430,6 +435,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
         "tracking_enabled":tracking,"tracking":tracker.summary() if tracker else None,
         "tracking_skipped_stale_results":state["tracking_skipped_stale_results"],
         "status_events_written":state["status_events_written"],
+        "violation_snapshots":state.get("violation_snapshots",0),
+        "automatic_visibility":bool(pose_weights),
         "preview_layout":view,"preview_width":preview_width,"final_focus":focus,
         "preview_fps_limit":preview_fps,
         "recording_enabled":record,"recorded_frames":state["recorded"],"recording_playback_fps":output_fps if record else None,
@@ -451,7 +458,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             "mean_after_first":(state["latency_sum"]-state["first_latency"])/(count-1) if count>1 else None},
         "application_queue_wait_mean_seconds":state["queue_sum"]/count if count else None,
         "worker_observations":state["worker_observations"],
-        "note":"Live pane has no AI boxes. Analyzed view uses its exact source frame; current decisions hide after the age limit. Age starts at application read, not sensor exposure; driver/network buffering is unmeasured. Frame skipping is intentional. Recording contains analyzed frames only. Optional track IDs are geometric session labels, not verified identities. Uncertainty is never held green; no automatic missing-PPE violations."}
+        "note":"Live pane has no AI boxes. Analyzed view uses its exact source frame; current decisions hide after the age limit. Age starts at application read, not sensor exposure; driver/network buffering is unmeasured. Frame skipping is intentional. Recording contains analyzed frames only. Optional track IDs are geometric session labels, not verified identities. Uncertainty is never held green. Automatic missing-PPE violations need pose-based visibility and are saved under violations/ when tracking is on."}
     (run_dir/"summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     if error:
         raise RuntimeError(f"{error}; results: {run_dir}")

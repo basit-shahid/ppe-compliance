@@ -217,7 +217,7 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
                           device='cpu', output_dir=Path('outputs'), processing_height=540,
                           max_frames=None, rules=None, tracking=True, preview=True,
                           detail=False, show_scores=True, on_progress=None, shutdown_timeout=30., analysis_fps=2.5,
-                          on_preview=None, stop_requested=None):
+                          on_preview=None, stop_requested=None, pose_weights=None):
     """Display every source frame in order; score only fresh selected frames.
 
     Results always retain their own source image/time in the separate analysis
@@ -292,7 +292,7 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
     def analyze():
         old_threads = None
         try:
-            detector = FrameDetector(weights, confidence, image_size, device)
+            detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
             state['weights_sha256'] = detector.weights_sha256
             if not {'person','helmet','vest'} <= {v.casefold() for v in detector.model_classes.values()}:
                 raise ValueError('Recorded review needs PPE-trained person/helmet/vest weights')

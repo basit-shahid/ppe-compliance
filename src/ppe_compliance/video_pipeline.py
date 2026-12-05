@@ -97,11 +97,21 @@ def local_camera_context(index, backend="auto", exposure=None, brightness=None, 
             capture.release()
 
 
+def save_violation_snapshot(run_dir, event, image, frame_index):
+    """Save the annotated frame for a confirmed violation; return its relative path."""
+    import cv2
+
+    folder = run_dir / "violations"
+    folder.mkdir(exist_ok=True)
+    name = f"{event['event_id']:05d}-{event['track_id']}-frame{frame_index:06d}.jpg"
+    return f"violations/{name}" if cv2.imwrite(str(folder / name), image) else None
+
+
 def process_video(source, weights="models/best.pt", confidence=.25, image_size=640,
                   device="cpu", output_dir=Path("outputs"), rules=None, preview=False,
                   max_frames=None, output_fps=None, on_progress=None,
                   camera_exposure=None, camera_brightness=None, camera_backend="auto", tracking=False,
-                  view="frame", detail=False, show_scores=True, export_profile="standard", processing_height=None):
+                  view="frame", detail=False, show_scores=True, export_profile="standard", processing_height=None, pose_weights=None):
     """Process a local video Path or nonnegative camera index; return run summary.
 
     No frame skipping or manual visibility propagation. Tracking is opt-in. A constant-rate
@@ -162,6 +172,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
     run_dir = None
     detector = None
     processed = 0
+    violation_snapshots = 0
     rejected_detections = frames_with_rejections = 0
     totals = Counter()
     first_frame_seconds = None
@@ -222,7 +233,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
             raise ValueError("Video FPS metadata unavailable; pass --output-fps explicitly")
         source_hash = None if camera else file_sha256(Path(capture_source))
         model_start = perf_counter()
-        detector = FrameDetector(weights, confidence, image_size, device)
+        detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
         model_load_seconds = perf_counter()-model_start
         if not {"person", "helmet", "vest"} <= {n.casefold() for n in detector.model_classes.values()}:
             raise ValueError("Video assessment requires PPE-trained person/helmet/vest weights")
@@ -299,13 +310,17 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
             if tracker:
                 at=processed/source_fps if source_fps and not camera else decoded-loop_start
                 assessment=tracker.update(assessment,at)
-                for event in assessment.get('status_events',[]):
-                    event_log.write(json.dumps(event)+'\n')
-                event_log.flush()
             assessed = perf_counter()
             fit = ((944, 532) if view == 'dashboard' else (1920, 1080)) if efficient else None
             annotated = draw_assessment(processing_frame if efficient else frame, assessment, raw["detections"],
                                         detail=detail, show_scores=show_scores, fit=fit)
+            if tracker:
+                for event in assessment.get('status_events',[]):
+                    if event.get('type') == 'status_changed' and event.get('status') == 'potential violation':
+                        event['snapshot'] = save_violation_snapshot(run_dir, event, annotated, processed)
+                        violation_snapshots += event['snapshot'] is not None
+                    event_log.write(json.dumps(event)+'\n')
+                event_log.flush()
             annotation_resolution = (annotated.shape[1], annotated.shape[0])
             screen = annotated
             if dashboard_renderer:
@@ -477,7 +492,10 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                "frame_latency_scope": "read through JSONL flush; progress/stop handling and final resource flushing are included in wall-clock throughput instead",
                "worker_observations": dict(totals),
                "tracking_enabled":tracking,"tracking":tracker.summary() if tracker else None,
-               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. No automatic missing-PPE violations. Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
+               "pose_weights": getattr(detector, "pose_weights", None),
+               "automatic_visibility": bool(pose_weights),
+               "violation_snapshots": violation_snapshots,
+               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. " + ("Pose keypoints decide head/torso visibility: a visible region without matching PPE is a potential violation; confirmed violations are saved under violations/." if pose_weights else "No automatic missing-PPE violations (enable pose-based visibility for them).") + " Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
     if run_dir is not None:
         (run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     if failure is not None:

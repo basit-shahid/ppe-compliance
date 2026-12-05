@@ -33,6 +33,11 @@ with st.sidebar:
     st.caption({'Balanced': 'Everyday use · moderate detail and speed.',
                 'Detail': 'Larger model input · better small-item detail, slower on CPU.',
                 'Fast': 'Responsive on CPU · small equipment may be missed.'}[profile])
+    auto_visibility = st.toggle('Automatic violation detection', value=True,
+        help='Uses a pretrained pose model (yolo11n-pose) to check whether each worker\'s head and torso are visible. '
+             'A visible head without a helmet (or torso without a vest) is flagged as a violation; '
+             'hidden regions stay in review. Turn off for the original manual-review behaviour.')
+    POSE = 'yolo11n-pose.pt' if auto_visibility else None
     with st.expander('Advanced settings'):
         confidence = st.slider('Detection confidence', .05, .95, .25, .05)
         device = st.selectbox('Compute device', ['cpu', '0', 'mps'], help='CPU works on any supported machine. CUDA 0 requires an NVIDIA GPU; mps requires Apple silicon.')
@@ -46,8 +51,9 @@ with st.sidebar:
     st.divider()
     page = st.radio('Workspace', ['Inspection', 'Project guide', 'Validation'], key='workspace_page')
     st.divider()
-    st.caption('Green: PPE detected · Amber: review · Red: check')
-    st.caption('Visible PPE evidence only. Missing detections require review.')
+    st.caption('Green: PPE detected · Amber: review · Red: violation')
+    st.caption('Visible PPE evidence only. Missing PPE on a visible head/torso is a violation; hidden regions require review.'
+               if auto_visibility else 'Visible PPE evidence only. Missing detections require review.')
 
 st.markdown(f'''<div class="topline"><div class="eyebrow">COMPUTER VISION / {page.upper()}</div>
     <div class="tag">LOCAL PROCESSING · {'MODEL READY' if WEIGHTS.is_file() else 'MODEL REQUIRED'}</div></div>''', unsafe_allow_html=True)
@@ -84,7 +90,8 @@ if mode == 'Live camera':
         fps = st.select_slider('Requested camera FPS', [15, 24, 30, 60], value=30)
         record = st.checkbox('Save analyzed frames', help='Records AI frames at 10 FPS playback; this is separate from smooth live display.')
         dimensions = {'HD · 1280 × 720': (1280, 720), 'Standard · 640 × 480': (640, 480), 'Full HD · 1920 × 1080': (1920, 1080)}[resolution]
-        command = camera_command(ROOT, sys.executable, camera, backend, profile, *dimensions, fps, device, record, confidence)
+        command = camera_command(ROOT, sys.executable, camera, backend, profile, *dimensions, fps, device, record, confidence,
+                                 auto_visibility=auto_visibility)
         browser_running = browser_job is not None and browser_job.running
         process = st.session_state.get('camera_process')
         running = process is not None and process.poll() is None
@@ -94,7 +101,7 @@ if mode == 'Live camera':
                 if location == 'In this browser':
                     st.session_state.browser_preview = start_browser_preview(ROOT,sys.executable,
                         kind='camera',source=int(camera),profile=profile,confidence=confidence,device=device,
-                        backend=backend,width=dimensions[0],height=dimensions[1],fps=fps,record=record)
+                        backend=backend,width=dimensions[0],height=dimensions[1],fps=fps,record=record,pose_weights=POSE)
                     st.rerun()
                 OUTPUTS.mkdir(exist_ok=True)
                 with (OUTPUTS/'camera-launch.log').open('ab') as log:
@@ -178,7 +185,7 @@ if upload_identity is not None and (upload_identity[0] is None or st.session_sta
     st.session_state.upload_digest = hashlib.sha256(upload.getvalue()).hexdigest()
     st.session_state.upload_identity = upload_identity
 fingerprint = (mode, st.session_state.get('upload_digest') if upload else None,
-               profile, confidence, device, detail, show_scores, limit, video_view, export_profile, processing_height,video_behaviour)
+               profile, confidence, device, detail, show_scores, limit, video_view, export_profile, processing_height,video_behaviour,auto_visibility)
 review_process = st.session_state.get('recorded_review_process')
 review_running = review_process is not None and review_process.poll() is None
 smooth_review = is_video and video_behaviour=='Smooth live review'
@@ -194,10 +201,12 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
             if browser_review:
                 st.session_state.browser_preview = start_browser_preview(ROOT,sys.executable,
                     kind='video',source=source,profile=profile,confidence=confidence,device=device,
-                    processing_height=processing_height,max_frames=int(limit),detail=detail,show_scores=show_scores)
+                    processing_height=processing_height,max_frames=int(limit),detail=detail,show_scores=show_scores,
+                    pose_weights=POSE)
                 st.rerun()
             command = recorded_review_command(ROOT,sys.executable,source,profile,confidence,device,
-                                             processing_height, int(limit),detail,show_scores)
+                                             processing_height, int(limit),detail,show_scores,
+                                             auto_visibility=auto_visibility)
             with (OUTPUTS/'recorded-review-launch.log').open('ab') as log:
                 st.session_state.recorded_review_process = subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=log,
                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -211,7 +220,7 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
                     summary = process_video(source, str(WEIGHTS), confidence, PROFILES[profile], device,
                         OUTPUTS, max_frames=int(limit) or None, tracking=True,
                         view=video_view, detail=detail, show_scores=show_scores, export_profile=export_profile,
-                        processing_height=processing_height,
+                        processing_height=processing_height, pose_weights=POSE,
                         on_progress=lambda count, elapsed: progress.info(f'{count} frames analyzed · {count/max(elapsed,.001):.1f} frames/s'))
                 progress.empty()
                 run = Path(summary['run_directory'])
@@ -225,7 +234,7 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
                           'preview_error': preview_error, 'preview_file': str(preview_file) if preview_file else None}
             else:
                 result = assess_image_bytes(upload.getvalue(), str(WEIGHTS), PROFILES[profile], confidence,
-                                            device, OUTPUTS, detail, show_scores)
+                                            device, OUTPUTS, detail, show_scores, pose_weights=POSE)
             st.session_state.result = (fingerprint, result)
     except (ValueError, OSError, RuntimeError, ImportError, AssertionError) as error:
         st.error(f'Analysis could not finish: {error}')
@@ -302,6 +311,16 @@ if saved and saved[0] == fingerprint:
         st.caption('Scores: P = person, H = matched helmet, V = matched vest. -- means no matched score. These are model confidence scores, not a safety percentage.')
         with st.expander('Check playback smoothness'):
             playback_monitor(summary['output_fps'])
+        snapshots = sorted((run/'violations').glob('*.jpg')) if (run/'violations').is_dir() else []
+        if snapshots:
+            with st.expander(f'Violation log · {len(snapshots)} confirmed violation snapshot(s)', expanded=True):
+                st.caption('Saved when a tracked worker is confirmed as missing visible PPE over repeated frames. '
+                           'Event details are in events.jsonl.')
+                columns = st.columns(3)
+                for index, path in enumerate(snapshots[:12]):
+                    columns[index % 3].image(str(path), caption=path.stem, width='stretch')
+        elif summary.get('automatic_visibility'):
+            st.caption('No confirmed violations in this run.')
         if summary['stop_reason'] == 'max_frames':
             st.info('Preview frame limit reached. Set the frame limit to 0 and analyze again for the full video.')
         st.caption('Worker observations repeat across frames; they are not unique-person totals. Export contains no audio.')

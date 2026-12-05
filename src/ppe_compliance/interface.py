@@ -58,7 +58,7 @@ def decode_image_bytes(data):
 
 
 def assess_image_bytes(data, weights, image_size=640, confidence=.25, device="cpu",
-                       output_dir=Path("outputs"), detail=False, show_scores=True):
+                       output_dir=Path("outputs"), detail=False, show_scores=True, pose_weights=None):
     import cv2
     from ppe_compliance.detector import FrameDetector
     from ppe_compliance.detector import validate_inference_options
@@ -67,7 +67,7 @@ def assess_image_bytes(data, weights, image_size=640, confidence=.25, device="cp
 
     validate_inference_options(confidence, image_size)
     frame = decode_image_bytes(data)
-    detector = FrameDetector(weights, confidence, image_size, device)
+    detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
     _, raw = detector.detect(frame, "uploaded-image")
     assessment = assess_detections(raw, hashlib.sha256(data).hexdigest())
     annotated = draw_assessment(frame, assessment, raw['detections'], detail=detail, show_scores=show_scores)
@@ -122,7 +122,8 @@ def prepare_browser_video(summary):
 
 
 def camera_command(root, python, camera=0, backend='auto', profile='Balanced',
-                   width=1280, height=720, fps=30, device='cpu', record=False, confidence=.25):
+                   width=1280, height=720, fps=30, device='cpu', record=False, confidence=.25,
+                   auto_visibility=False):
     """Argument list, safe for Popen without shell interpolation."""
     command = [str(python), '-m', 'ppe_compliance.cli', 'webcam', '--camera', str(camera),
                '--camera-backend', backend, '--low-latency', '--track',
@@ -132,6 +133,8 @@ def camera_command(root, python, camera=0, backend='auto', profile='Balanced',
     command += ['--confidence', str(confidence)]
     if record:
         command.append('--record')
+    if auto_visibility:
+        command.append('--auto-visibility')
     return command
 
 
@@ -155,7 +158,8 @@ def recorded_review_source(data, suffix, output_dir):
 
 
 def recorded_review_command(root, python, source, profile='Balanced', confidence=.25, device='cpu',
-                            processing_height=540, max_frames=0, detail=False, show_scores=True):
+                            processing_height=540, max_frames=0, detail=False, show_scores=True,
+                            auto_visibility=False):
     command = [str(python), '-m', 'ppe_compliance.cli', 'video', '--source', str(source),
         '--live-preview', '--track', '--weights', str(Path(root)/'models/best.pt'),
         '--image-size', str(PROFILES[profile]), '--confidence', str(confidence), '--device', device,
@@ -163,4 +167,5 @@ def recorded_review_command(root, python, source, profile='Balanced', confidence
     if max_frames: command += ['--max-frames', str(max_frames)]
     if detail: command.append('--detail')
     if not show_scores: command.append('--hide-scores')
+    if auto_visibility: command.append('--auto-visibility')
     return command

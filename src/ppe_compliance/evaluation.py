@@ -106,7 +106,7 @@ def load_manifest(path, exclude_dirs=()):
 
 
 def evaluate_manifest(manifest, output, weights, image_size=640, confidence=.25,
-                      device='cpu', threshold=.5, exclude_dirs=()):
+                      device='cpu', threshold=.5, exclude_dirs=(), pose_weights=None):
     import cv2
     from ppe_compliance.detector import FrameDetector
     from ppe_compliance.compliance import assess_detections
@@ -118,7 +118,7 @@ def evaluate_manifest(manifest, output, weights, image_size=640, confidence=.25,
         raise ValueError('Evaluation output already exists; choose a new directory')
     # Validate before loading model or creating output artifacts.
     score_workers([], [], threshold)
-    detector = FrameDetector(weights, confidence, image_size, device)
+    detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
     output.mkdir(parents=True, exist_ok=False)
     (output/'manifest.json').write_bytes(Path(manifest).read_bytes())
     rows = []

@@ -19,7 +19,13 @@ def worker_scores(worker):
 
 def worker_badge(worker, show_scores=True):
     short = {"PPE detected": "PPE", "potential violation": "Check", "review required": "Review"}
-    text = f"{worker['worker_id']}  {short[worker['status']]}"
+    label = short[worker['status']]
+    if worker['status'] == 'potential violation':
+        missing = [name for name in ('helmet', 'vest') if worker[name].get('state') == 'not_detected'
+                   and worker[name].get('region_visible_source') == 'pose keypoints' and worker[name].get('region_visible')]
+        if missing:
+            label = 'NO ' + '+'.join(name.upper() for name in missing)
+    text = f"{worker['worker_id']}  {label}"
     if show_scores:
         person, helmet, vest = worker_scores(worker)
         text += f' | P{person} H{helmet} V{vest}'
