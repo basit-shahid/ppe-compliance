@@ -36,6 +36,20 @@ detection**). The CLI keeps the original behaviour unless `--auto-visibility` is
 given. Details, rules and the before/after experiment:
 [docs/pose-aware-compliance.md](docs/pose-aware-compliance.md).
 
+## New: testing on local (Pakistani) site conditions
+
+- `ppe webcam --url ...` runs live on a **phone camera** (IP Webcam / DroidCam) or
+  **site CCTV/DVR** over RTSP; passwords are masked in all logs.
+- `scripts/site_conditions_benchmark.py` measures accuracy under simulated
+  low-cost CCTV, WhatsApp compression, dust, harsh sun, low light, motion blur and
+  night CCTV.
+- `scripts/field_test.py` runs the system on your own site photos/videos, gives a
+  labelling sheet, and scores accuracy per condition.
+- The tracker adapts to slow laptops and laggy streams so one worker does not
+  raise repeated alarms.
+
+Guide: [docs/local-site-testing.md](docs/local-site-testing.md).
+
 ## What works
 
 - Detect `person`, `helmet` and `vest` using selected PPE weights.
