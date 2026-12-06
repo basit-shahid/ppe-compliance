@@ -118,7 +118,9 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
     """
     import cv2
 
-    from ppe_compliance.video_pipeline import is_stream_url, redact_url, snapshot_due
+    from ppe_compliance.video_pipeline import (
+        is_confirmed_violation, is_stream_url, redact_url, save_violation_snapshot, snapshot_due,
+    )
 
     stream = is_stream_url(camera)
     if not stream and (type(camera) is not int or camera < 0):
@@ -246,9 +248,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                     break
                 if event_log:
                     for event in assessment.get("status_events",[]):
-                        if (event.get("type") == "status_changed" and event.get("status") == "potential violation"
+                        if (is_confirmed_violation(event)
                                 and snapshot_due(state.setdefault("snapshot_memo", {}), event)):
-                            from ppe_compliance.video_pipeline import save_violation_snapshot
                             event["snapshot"] = save_violation_snapshot(run_dir, event, annotated, packet.sequence)
                             state["violation_snapshots"] = state.get("violation_snapshots", 0) + (event["snapshot"] is not None)
                         event_log.write(json.dumps(event)+"\n")

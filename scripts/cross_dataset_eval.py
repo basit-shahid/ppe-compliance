@@ -101,8 +101,9 @@ def main():
     metrics = model.val(data=str(work/"dataset.yaml"), split="val", imgsz=args.image_size, device=args.device,
                         project=str(args.output.resolve()), name="ultralytics-val", plots=True, verbose=False)
     per_class = []
+    class_rows = {class_id: row for row, class_id in enumerate(metrics.box.ap_class_index)}
     for index, name in metrics.names.items():
-        p, r, ap50, ap = metrics.box.class_result(index) if index < len(metrics.box.ap_class_index) else (None,)*4
+        p, r, ap50, ap = metrics.box.class_result(class_rows[index]) if index in class_rows else (None,)*4
         per_class.append({"class": name, "precision": p, "recall": r, "mAP50": ap50, "mAP50_95": ap,
                           "f1": 2*p*r/(p+r) if p and r else None})
     result = {"source": str(args.source), "split": args.split, "images": image_count, "boxes": counts,

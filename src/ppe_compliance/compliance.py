@@ -58,7 +58,9 @@ def assess_detections(report, source_sha256, rules=None, visibility=None, pose_r
         from ppe_compliance.pose import held_helmet_notes, pose_evidence, pose_helmet_rescue
 
         auto = pose_evidence(workers, poses, pose_rules)
-        unmatched = pose_helmet_rescue(workers, unmatched, report["detections"], auto, pose_rules)
+        scale = report["image_size"] / max(report["image_width"], report["image_height"])
+        unmatched = pose_helmet_rescue(workers, unmatched, report["detections"], auto, pose_rules,
+                                       association_rules=rules, scale=scale)
         held = held_helmet_notes(workers, unmatched, report["detections"], auto)
     for worker in workers:
         human = entries.get(worker["worker_id"], {})

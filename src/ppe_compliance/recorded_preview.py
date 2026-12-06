@@ -19,6 +19,7 @@ from ppe_compliance.live_pipeline import FramePacket, ResultPacket, LatestSlot
 from ppe_compliance.preview_ui import DashboardRenderer
 from ppe_compliance.rendering import draw_assessment, resize_frame
 from ppe_compliance.tracking import WorkerTracker
+from ppe_compliance.video_pipeline import is_confirmed_violation, save_violation_snapshot, snapshot_due
 
 
 def prepare_playback_source(source, source_hash, resolution, fps, expected, output_dir, run, stop):
@@ -289,7 +290,10 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
             state['error'] = str(failure) or type(failure).__name__
             stop.set()
 
+    confirmed_violation_events = violation_snapshots = 0
+
     def analyze():
+        nonlocal confirmed_violation_events, violation_snapshots
         old_threads = None
         try:
             detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
@@ -305,6 +309,7 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
                 torch.set_num_threads(1)
                 state['inference_threads'] = 1
             tracker = WorkerTracker() if tracking else None
+            snapshot_memo = {}
             state['warmup_seconds'] = perf_counter()-started
             ready.set()
             previous = -1
@@ -326,6 +331,12 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
                                                 fit=(944,532),detail=detail,show_scores=show_scores)
                     completed = perf_counter()
                     if stop.is_set(): break
+                    for event in assessment.get('status_events', []):
+                        if is_confirmed_violation(event):
+                            confirmed_violation_events += 1
+                            if snapshot_due(snapshot_memo, event):
+                                event['snapshot'] = save_violation_snapshot(run, event, annotated, packet.sequence)
+                                violation_snapshots += event['snapshot'] is not None
                     result = ResultPacket(packet,completed,annotated,assessment,
                                           tuple(tracker.history) if tracker else ())
                     log.write(json.dumps({'frame_index':packet.sequence,'source_time_seconds':packet.sequence/fps,
@@ -517,6 +528,8 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
         'mean_playback_stage_ms':{k:v/played*1000 for k,v in stage_totals.items()} if played else {},
         'warmup_seconds':state['warmup_seconds'],'inference_cpu_threads':state['inference_threads'],
         'total_wall_seconds':perf_counter()-started,'worker_observations':dict(state['worker_observations']),
+        'automatic_visibility': bool(pose_weights), 'confirmed_violation_events': confirmed_violation_events,
+        'violation_snapshots': violation_snapshots,
         'detection_validation':{'rejected_count':state['rejected_count']},
         'analysis_latency_seconds':{'mean':state['latency_sum']/state['processed'] if state['processed'] else None,
                                     'max':state['max_latency'] if state['processed'] else None},

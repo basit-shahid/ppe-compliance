@@ -19,6 +19,7 @@ from ppe_compliance.cli import main
 from ppe_compliance.recorded_preview import review_recorded_video, ScaledVideoReader, PrefetchedReader, prepare_playback_source
 from ppe_compliance.preview_ui import DashboardRenderer
 from test_assessment import PERSON, HELMET, VEST, report
+from test_pose import pose
 
 
 class MemoryReader:
@@ -107,6 +108,20 @@ class RecordedPreviewTests(unittest.TestCase):
             self.assertEqual(row['assessment']['source_sha256'],hashlib.sha256(memoryview(image)).hexdigest())
             self.assertEqual(row['source_sha256'],hashlib.sha256(self.source.read_bytes()).hexdigest())
             self.assertEqual(row['assessment']['workers'][0]['vest']['confidence'],.95)
+
+    def test_recorded_violation_links_an_annotated_snapshot(self):
+        raw = report([PERSON, VEST])
+        raw["poses"] = [pose()]
+        with self.mocks(), patch.object(SlowModel, "detect", return_value=(None, raw)):
+            result = self.run_review(tracking=True, pose_weights="pose.pt", analysis_fps=8)
+        run = Path(result["run_directory"])
+        events = [json.loads(line) for line in (run/"events.jsonl").read_text().splitlines()]
+        self.assertEqual(events[0]["type"], "track_started")
+        self.assertNotIn("snapshot", events[0])
+        event, = [event for event in events if event["status"] == "potential violation"]
+        self.assertIsNotNone(cv2.imread(str(run/event["snapshot"])))
+        self.assertEqual(result["confirmed_violation_events"], 1)
+        self.assertEqual(result["violation_snapshots"], 1)
 
     def test_separate_scored_pane_references_its_own_frame_not_the_moving_source(self):
         renderer=DashboardRenderer()

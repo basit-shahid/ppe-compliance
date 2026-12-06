@@ -23,7 +23,7 @@ Pose keypoints are also used to:
 from dataclasses import asdict, dataclass
 import math
 
-from ppe_compliance.association import iou
+from ppe_compliance.association import equipment_meets_limits, iou
 
 # COCO-17 keypoint indices used by Ultralytics pose models.
 NOSE, LEFT_EYE, RIGHT_EYE, LEFT_EAR, RIGHT_EAR = 0, 1, 2, 3, 4
@@ -116,7 +116,7 @@ def pose_evidence(workers, poses, rules=None):
     return evidence
 
 
-def pose_helmet_rescue(workers, unmatched, detections, evidence, rules=None):
+def pose_helmet_rescue(workers, unmatched, detections, evidence, rules=None, *, association_rules, scale):
     """Attach unmatched helmets to workers whose head keypoints they contain.
 
     Only helmets rejected for geometry ("no plausible head/torso region") are
@@ -124,25 +124,32 @@ def pose_helmet_rescue(workers, unmatched, detections, evidence, rules=None):
     low-confidence rejections are never overridden.
     """
     rules = rules or PoseRules()
-    by_id = {detection_id: detections[detection_id] for detection_id in range(len(detections))}
+    uncertain = set()
     remaining = []
     for item in unmatched:
         if item["class_name"] != "helmet" or item["reason"] != "no plausible head/torso region":
             remaining.append(item)
             continue
-        box = by_id[item["detection_id"]]["bbox_xyxy"]
+        helmet = detections[item["detection_id"]]
+        box = helmet["bbox_xyxy"]
         owners = []
         for worker in workers:
             points = evidence.get(worker["worker_id"], {}).get("head_points", [])
             if (worker["helmet"]["state"] == "not_detected" and points and
                     all(_contains(box, point, rules.helmet_head_expand) for point in points)):
                 owners.append(worker)
-        if len(owners) == 1:
+        if not equipment_meets_limits(helmet, association_rules, scale):
+            uncertain.update(worker["worker_id"] for worker in owners)
+            remaining.append(item)
+        elif len(owners) == 1:
             owners[0]["helmet"] = {"state": "matched", "detection_id": item["detection_id"],
-                                   "confidence": by_id[item["detection_id"]]["confidence"],
+                                   "confidence": helmet["confidence"],
                                    "association_score": None, "association_method": "pose head keypoints"}
         else:
             remaining.append(item)
+    for worker in workers:
+        if worker["worker_id"] in uncertain and worker["helmet"]["state"] == "not_detected":
+            worker["helmet"]["state"] = "uncertain"
     return remaining
 
 

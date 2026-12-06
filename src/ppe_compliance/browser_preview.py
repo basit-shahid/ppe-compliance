@@ -172,6 +172,22 @@ def run_worker(folder):
         raise
 
 
+def render_violation_gallery(summary):
+    import streamlit as st
+
+    run = Path(summary["run_directory"])
+    snapshots = sorted((run/'violations').glob('*.jpg'))
+    if snapshots:
+        with st.expander(f'Violation log · {len(snapshots)} confirmed violation snapshot(s)', expanded=True):
+            st.caption('Saved when a tracked worker is confirmed as missing visible PPE over repeated frames. '
+                       'Event details are in events.jsonl.')
+            columns = st.columns(3)
+            for index, path in enumerate(snapshots[:12]):
+                columns[index % 3].image(str(path), caption=path.stem, width='stretch')
+    elif summary.get('automatic_visibility') and summary.get('confirmed_violation_events') == 0:
+        st.caption('No confirmed violations in this run.')
+
+
 def render_browser_preview(job):
     """Render and refresh only the live panel, not the whole upload form."""
     import streamlit as st
@@ -209,6 +225,8 @@ def render_browser_preview(job):
             if summary:
                 st.caption(f"Source frames: {summary.get('source_frames_played',summary.get('captured_frames',0))} · AI samples: {summary.get('processed_frames',0)} · Stop reason: {summary.get('stop_reason','—')}")
                 st.caption(f"Saved evidence: {summary.get('run_directory','outputs/')}")
+                if job.kind == 'video' and not active and status in {'completed', 'stopped'}:
+                    render_violation_gallery(summary)
             if status=='failed':
                 with st.expander('Preview diagnostic log',expanded=False):
                     st.code(job.log_tail(),language='text')

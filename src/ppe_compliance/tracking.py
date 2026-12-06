@@ -154,6 +154,8 @@ class WorkerTracker:
                 track.observations += 1
             confirmed = (track.observations >= self.rules.confirmation_observations and
                          at-track.candidate_since >= self.rules.confirmation_seconds)
+            # A brief interruption hides the badge but does not end the
+            # confirmed episode. Only a confirmed change or reset ends it.
             if confirmed and track.confirmed != instant:
                 previous = track.confirmed
                 track.confirmed = instant

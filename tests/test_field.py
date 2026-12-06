@@ -1,7 +1,12 @@
 """Local-site testing support: slow analysis rates, network cameras, field-test scoring."""
 
+from contextlib import redirect_stdout
 import importlib.util
+import io
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
@@ -53,6 +58,13 @@ class StreamUrlTests(unittest.TestCase):
         self.assertEqual(redact_url("http://10.0.0.2:8080/video"), "http://10.0.0.2:8080/video")
 
 
+    def test_query_and_fragment_are_omitted_from_reporting_urls(self):
+        self.assertEqual(redact_url("https://10.0.0.2:8080/video?token=secret#private"),
+                         "https://10.0.0.2:8080/video")
+        self.assertEqual(redact_url("rtsp://a:b@[::1]:554/video?key=secret"),
+                         "rtsp://***@[::1]:554/video")
+
+
 class SnapshotCooldownTests(unittest.TestCase):
     def test_one_snapshot_per_worker_per_cooldown(self):
         memo = {}
@@ -76,12 +88,28 @@ class FieldTestScoringTests(unittest.TestCase):
                 {"expected": "potential violation", "predicted_status": "review required"},
                 {"expected": "PPE detected", "predicted_status": "PPE detected"},
                 {"expected": "PPE detected", "predicted_status": "potential violation"}]
-        result = field_test.score_rows(rows, missed=1)
+        result = field_test.score_rows(rows, [{"workers_detected": "6", "missed_workers": "1"}])
         self.assertEqual(result["accuracy"], .4)
         self.assertEqual(result["violation_recall"], round(1/3, 4))
         self.assertEqual(result["violation_precision"], .5)
         self.assertEqual(result["violations_shown_green"], 1)
-        self.assertEqual(result["worker_detection_recall"], round(5/6, 4))
+        self.assertEqual(result["worker_detection_recall"], round(6/7, 4))
+
+    def test_scoring_includes_frames_without_worker_rows(self):
+        with TemporaryDirectory() as folder:
+            run = Path(folder)
+            (run/"workers.csv").write_text("frame_id,worker_id,predicted_status,true_helmet,true_vest\n")
+            (run/"frames.csv").write_text(
+                "frame_id,workers_detected,missed_workers,conditions\nF1,0,2,low light\nF2,0,1,clear\n")
+            with redirect_stdout(io.StringIO()):
+                field_test.score(SimpleNamespace(run=run))
+            result = json.loads((run/"score.json").read_text())
+            self.assertEqual(result["overall"]["workers_scored"], 0)
+            self.assertIsNone(result["overall"]["accuracy"])
+            self.assertEqual(result["overall"]["missed_workers"], 3)
+            self.assertEqual(result["overall"]["worker_detection_recall"], 0)
+            self.assertEqual(result["by_condition"]["low light"]["missed_workers"], 2)
+            self.assertEqual(result["by_condition"]["clear"]["worker_detection_recall"], 0)
 
     def test_quality_tags(self):
         dark = np.full((360, 640, 3), 20, np.uint8)

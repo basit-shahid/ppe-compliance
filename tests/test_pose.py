@@ -2,6 +2,7 @@
 
 import unittest
 
+from ppe_compliance.association import AssociationRules
 from ppe_compliance.compliance import assess_detections
 from ppe_compliance.pose import PoseRules, match_poses, region_visibility
 from ppe_compliance.tracking import WorkerTracker
@@ -132,6 +133,22 @@ class PoseComplianceTests(unittest.TestCase):
         self.assertEqual(worker["helmet"]["state"], "matched")
         self.assertEqual(worker["helmet"]["association_method"], "pose head keypoints")
 
+    def test_pose_rescue_preserves_uncertainty_below_either_equipment_limit(self):
+        box = [100, 200, 400, 500]
+        crouch = detection("person", box)
+        for helmet, rules in (
+            (detection("helmet", [300, 380, 360, 430], .6), AssociationRules(min_confidence=.7)),
+            (detection("helmet", [300, 380, 360, 430]), AssociationRules(min_equipment_size=45)),
+        ):
+            with self.subTest(rules=rules):
+                result = report([crouch, helmet])
+                result["image_size"] = 640
+                result["image_width"] = 800
+                result["poses"] = [pose(box, head_at=(330, 410), torso=False)]
+                worker = assess_detections(result, SOURCE, rules=rules)["workers"][0]
+                self.assertEqual(worker["helmet"]["state"], "uncertain")
+                self.assertEqual(worker["status"], "review required")
+
     def test_without_poses_report_is_unchanged(self):
         result = assess_detections(report([PERSON, VEST]), SOURCE)
         self.assertNotIn("pose_weights", result)
@@ -145,6 +162,19 @@ class ViolationConfirmationTests(unittest.TestCase):
         first = tracker.update(assess_pose([PERSON, VEST], [pose()]), 0)
         self.assertEqual(first["workers"][0]["status"], "review required")
         self.assertEqual(first["workers"][0]["display_label"], "Confirming violation")
+
+    def test_brief_review_interrupts_badge_without_starting_a_new_episode(self):
+        tracker = WorkerTracker()
+        violation = assess_pose([PERSON, VEST], [pose()])
+        review = assess_pose([PERSON, VEST], [pose(head=False)])
+        for at in (0, .1, .21):
+            tracker.update(violation, at)
+        self.assertEqual(tracker.update(review, .3)["workers"][0]["status"], "review required")
+        self.assertEqual(tracker.update(violation, .4)["workers"][0]["status"], "review required")
+        tracker.update(violation, .5)
+        result = tracker.update(violation, .61)
+        self.assertEqual(result["workers"][0]["status"], "potential violation")
+        self.assertEqual(result["status_events"], [])
 
     def test_repeated_violation_is_confirmed_with_event(self):
         tracker = WorkerTracker()

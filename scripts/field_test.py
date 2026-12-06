@@ -215,7 +215,9 @@ def ratio(a, b):
     return round(a/b, 4) if b else None
 
 
-def score_rows(rows, missed):
+def score_rows(rows, frames):
+    detected = sum(int(frame["workers_detected"]) for frame in frames)
+    missed = sum(int(frame["missed_workers"] or 0) for frame in frames)
     confusion = {e: Counter() for e in STATUSES}
     for row in rows:
         confusion[row["expected"]][row["predicted_status"]] += 1
@@ -229,7 +231,7 @@ def score_rows(rows, missed):
             "violation_precision": ratio(tp, tp+fp), "violation_recall": ratio(tp, tp+fn),
             "violations_shown_green": dangerous,
             "review_rate": ratio(sum(r["predicted_status"] == "review required" for r in rows), total),
-            "missed_workers": missed, "worker_detection_recall": ratio(total, total+missed),
+            "missed_workers": missed, "worker_detection_recall": ratio(detected, detected+missed),
             "confusion_expected_by_predicted": {e: dict(confusion[e]) for e in STATUSES}}
 
 
@@ -245,26 +247,25 @@ def score(args):
         if helmet not in ANSWERS or vest not in ANSWERS:
             raise SystemExit(f"{row['frame_id']} {row['worker_id']}: true_helmet/true_vest must be yes, no or unclear")
         rows.append({**row, "expected": expected_status(helmet, vest)})
-    if not rows:
-        raise SystemExit("No labelled workers yet: fill true_helmet and true_vest in workers.csv")
-    labelled = {r["frame_id"] for r in rows}
-    missed_by_frame = {f["frame_id"]: int(f["missed_workers"] or 0) for f in frames}
     result = {"labelled_workers": len(rows), "unlabelled_workers_skipped": skipped,
-              "overall": score_rows(rows, sum(missed_by_frame.get(f, 0) for f in labelled)), "by_condition": {}}
-    conditions = {f["frame_id"]: f["conditions"].split("; ") for f in frames}
-    for tag in sorted({t for tags in conditions.values() for t in tags}):
-        subset = [r for r in rows if tag in conditions[r["frame_id"]]]
-        if subset:
-            frame_ids = {r["frame_id"] for r in subset}
-            result["by_condition"][tag] = score_rows(subset, sum(missed_by_frame.get(f, 0) for f in frame_ids))
+              "overall": score_rows(rows, frames), "by_condition": {}}
+    frames_by_condition = defaultdict(list)
+    for frame in frames:
+        for tag in frame["conditions"].split("; "):
+            frames_by_condition[tag].append(frame)
+    for tag, subset_frames in sorted(frames_by_condition.items()):
+        frame_ids = {frame["frame_id"] for frame in subset_frames}
+        subset = [row for row in rows if row["frame_id"] in frame_ids]
+        result["by_condition"][tag] = score_rows(subset, subset_frames)
     (args.run/"score.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     pct = lambda v: "—" if v is None else f"{v:.1%}"
     lines = ["# Field test score", "", f"{len(rows)} human-labelled workers ({skipped} unlabelled skipped).", "",
-             "| Condition | Workers | Accuracy | Violation precision | Violation recall | Violations shown green | Review rate | Missed workers |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+             "| Condition | Workers | Accuracy | Violation precision | Violation recall | Violations shown green | Review rate | Missed workers | Detection recall |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for name, m in [("all", result["overall"]), *result["by_condition"].items()]:
         lines.append(f"| {name} | {m['workers_scored']} | {pct(m['accuracy'])} | {pct(m['violation_precision'])} | "
-                     f"{pct(m['violation_recall'])} | {m['violations_shown_green']} | {pct(m['review_rate'])} | {m['missed_workers']} |")
+                     f"{pct(m['violation_recall'])} | {m['violations_shown_green']} | {pct(m['review_rate'])} | {m['missed_workers']} | "
+                     f"{pct(m['worker_detection_recall'])} |")
     lines += ["", "## Confusion matrix (rows = human truth, columns = system)", "",
               "| Truth \\ System | " + " | ".join(STATUSES) + " |", "| --- |" + " ---: |"*len(STATUSES)]
     for expected, counts in result["overall"]["confusion_expected_by_predicted"].items():

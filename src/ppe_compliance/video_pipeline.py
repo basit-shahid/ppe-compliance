@@ -29,16 +29,12 @@ def is_stream_url(value):
 
 
 def redact_url(url):
-    """Hide user:password in camera URLs before they reach logs or reports."""
+    """Omit credentials, query and fragment from camera reporting URLs."""
     from urllib.parse import urlsplit, urlunsplit
 
     parts = urlsplit(url)
-    if parts.username or parts.password:
-        host = parts.hostname or ""
-        if parts.port:
-            host += f":{parts.port}"
-        parts = parts._replace(netloc=f"***@{host}")
-    return urlunsplit(parts)
+    netloc = f"***@{parts.netloc.rsplit('@', 1)[1]}" if parts.username is not None else parts.netloc
+    return urlunsplit(parts._replace(netloc=netloc, query="", fragment=""))
 
 
 @contextmanager
@@ -150,6 +146,10 @@ def local_camera_context(index, backend="auto", exposure=None, brightness=None, 
             capture.release()
 
 
+def is_confirmed_violation(event):
+    return event.get("type") == "status_changed" and event.get("status") == "potential violation"
+
+
 def snapshot_due(memo, event, cooldown_seconds=30.):
     """At most one snapshot per tracked worker per cooldown; the event is still logged."""
     last = memo.get(event["track_id"])
@@ -227,14 +227,14 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
     rules = rules or AssociationRules()
     if type(tracking) is not bool:
         raise ValueError("tracking must be a boolean flag")
-    tracker=WorkerTracker() if tracking else None
+    tracker=WorkerTracker() if tracking or pose_weights else None
     started = perf_counter()
     capture = writer = dashboard_writer = frame_log = event_log = None
     dashboard_renderer = None
     run_dir = None
     detector = None
     processed = 0
-    violation_snapshots = 0
+    confirmed_violation_events = violation_snapshots = 0
     snapshot_memo = {}
     rejected_detections = frames_with_rejections = 0
     totals = Counter()
@@ -313,7 +313,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                     cv2.VideoWriter_fourcc(*'mp4v'), selected_fps, (1280, 720))
                 if not dashboard_writer.isOpened():
                     raise RuntimeError('Cannot open dashboard MP4 writer')
-        if tracker:
+        if tracking:
             event_log=(run_dir/'events.jsonl').open('w',encoding='utf-8')
         if preview:
             try:
@@ -372,26 +372,40 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
             assessment = assess_detections(raw, frame_hash, rules)
             if tracker:
                 at=processed/source_fps if source_fps and not camera else decoded-loop_start
-                assessment=tracker.update(assessment,at)
+                tracked = tracker.update(assessment, at)
+                if tracking:
+                    assessment = tracked
+                else:
+                    # Use temporal evidence only to gate violations. Keep frame-local
+                    # IDs and the original handling of all other statuses.
+                    for worker, candidate in zip(assessment["workers"], tracked["workers"]):
+                        if worker["status"] == "potential violation" and candidate["status"] == "review required":
+                            worker["status"] = candidate["status"]
+                            worker["reasons"] = candidate["reasons"]
+                            assessment["summary"]["potential violation"] -= 1
+                            assessment["summary"]["review required"] += 1
             assessed = perf_counter()
             fit = ((944, 532) if view == 'dashboard' else (1920, 1080)) if efficient else None
             annotated = draw_assessment(processing_frame if efficient else frame, assessment, raw["detections"],
                                         detail=detail, show_scores=show_scores, fit=fit)
             if tracker:
-                for event in assessment.get('status_events',[]):
-                    if (event.get('type') == 'status_changed' and event.get('status') == 'potential violation'
-                            and snapshot_due(snapshot_memo, event)):
-                        event['snapshot'] = save_violation_snapshot(run_dir, event, annotated, processed)
-                        violation_snapshots += event['snapshot'] is not None
-                    event_log.write(json.dumps(event)+'\n')
-                event_log.flush()
+                for event in tracked["status_events"]:
+                    if is_confirmed_violation(event):
+                        confirmed_violation_events += 1
+                        if event_log and snapshot_due(snapshot_memo, event):
+                            event['snapshot'] = save_violation_snapshot(run_dir, event, annotated, processed)
+                            violation_snapshots += event['snapshot'] is not None
+                    if event_log:
+                        event_log.write(json.dumps(event)+'\n')
+                if event_log:
+                    event_log.flush()
             annotation_resolution = (annotated.shape[1], annotated.shape[0])
             screen = annotated
             if dashboard_renderer:
                 timestamp = processed/selected_fps
                 packet = SimpleNamespace(sequence=processed, received_at=timestamp, frame=frame)
                 result = SimpleNamespace(source=packet, annotated=annotated, assessment=assessment,
-                                         recent_events=tuple(tracker.history) if tracker else ())
+                                         recent_events=tuple(tracker.history) if tracking else ())
                 # Recorded evidence is tied to the displayed source frame, not
                 # wall-clock age. Slow offline processing never hides its boxes.
                 screen = dashboard_renderer.render(packet, result, True, timestamp,
@@ -555,11 +569,12 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                                          "first": first_frame_seconds},
                "frame_latency_scope": "read through JSONL flush; progress/stop handling and final resource flushing are included in wall-clock throughput instead",
                "worker_observations": dict(totals),
-               "tracking_enabled":tracking,"tracking":tracker.summary() if tracker else None,
+               "tracking_enabled":tracking,"tracking":tracker.summary() if tracking else None,
                "pose_weights": getattr(detector, "pose_weights", None),
                "automatic_visibility": bool(pose_weights),
+               "confirmed_violation_events": confirmed_violation_events,
                "violation_snapshots": violation_snapshots,
-               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. " + ("Pose keypoints decide head/torso visibility: a visible region without matching PPE is a potential violation; confirmed violations are saved under violations/." if pose_weights else "No automatic missing-PPE violations (enable pose-based visibility for them).") + " Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
+               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. " + ("Pose keypoints decide head/torso visibility: a visible region without matching PPE is a potential violation; violations require repeated evidence. With tracking enabled, eligible episodes save a snapshot under violations/." if pose_weights else "No automatic missing-PPE violations (enable pose-based visibility for them).") + " Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
     if run_dir is not None:
         (run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     if failure is not None:

@@ -41,14 +41,24 @@ can mean occlusion, so it keeps the original "review required" outcome.
 
 ## Temporal confirmation and evidence
 
-With `--track` (always on in the web app), a violation must be observed on
-**3 consecutive analyses over ≥ 0.2 s** before it is shown in red — the same
-debounce the original tracker used for green. Until then the badge reads
-"Confirming violation". When confirmed, the tracker emits a `status_changed`
-event and the annotated frame is saved to `violations/<event>-<track>-frame<N>.jpg`;
-the event in `events.jsonl` links the snapshot. The web app shows these snapshots
-as a violation log under video results. This also delivers the proposal's
-"violation screenshots & logs" future-scope item.
+In full video analysis with automatic visibility, a violation must be observed on
+**3 consecutive analyses over ≥ 0.2 s** before it is shown in red, even without
+`--track`. The same confirmation applies to live and sampled review when tracking is
+on (as it is in the web app). Until then the overlay badge reads **Review**
+(status: `review required`). Untracked full analysis keeps frame-local IDs and
+does not write an event log or snapshots.
+
+A brief interruption in evidence hides the red badge until the violation is
+confirmed again. It remains the same episode until a different status is confirmed
+or the track is reset, so seeing red again after a brief interruption does not
+create a second event or snapshot.
+
+With tracking enabled, full video analysis, live camera, and browser or desktop
+recorded review (`review_recorded_video`) log confirmed episodes in `events.jsonl`.
+Eligible events link to an annotated JPEG in `violations/`; snapshots are limited
+to one per track every 30 seconds. Both **Analyze video** and browser recorded
+review show the saved snapshots in a gallery. Recorded review only analyzes
+sampled frames; choose **Analyze video** for evidence from every processed frame.
 
 ## Code map
 
@@ -83,7 +93,14 @@ the three-class training data discards. They give worker-level ground truth for
 training. `scripts/evaluate_violations.py` runs the detector once per image and
 scores **both rule sets on the same detections**, so only the rules differ.
 
-Results: see [experiments/pose-aware/](experiments/pose-aware/).
+Results are pending. To run the evaluation, point `--source` at the extracted
+Construction-PPE dataset with the original 12-class labels:
+
+```bash
+python scripts/evaluate_violations.py --source path/to/Construction-PPE --output outputs/pose-aware-eval
+```
+
+Metrics are written to the directory supplied with `--output`.
 
 ## Limitations
 

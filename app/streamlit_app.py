@@ -14,7 +14,7 @@ from ppe_compliance.video_pipeline import process_video
 from ppe_compliance.playback import playback_monitor
 from ppe_compliance.interface import recorded_review_source, recorded_review_command
 from ppe_compliance.workspace import empty_stage, project_guide, validation_view, worker_evidence
-from ppe_compliance.browser_preview import start_browser_preview, render_browser_preview
+from ppe_compliance.browser_preview import start_browser_preview, render_browser_preview, render_violation_gallery
 
 ROOT = Path(__file__).resolve().parents[1]
 WEIGHTS = ROOT / 'models/best.pt'
@@ -311,16 +311,7 @@ if saved and saved[0] == fingerprint:
         st.caption('Scores: P = person, H = matched helmet, V = matched vest. -- means no matched score. These are model confidence scores, not a safety percentage.')
         with st.expander('Check playback smoothness'):
             playback_monitor(summary['output_fps'])
-        snapshots = sorted((run/'violations').glob('*.jpg')) if (run/'violations').is_dir() else []
-        if snapshots:
-            with st.expander(f'Violation log · {len(snapshots)} confirmed violation snapshot(s)', expanded=True):
-                st.caption('Saved when a tracked worker is confirmed as missing visible PPE over repeated frames. '
-                           'Event details are in events.jsonl.')
-                columns = st.columns(3)
-                for index, path in enumerate(snapshots[:12]):
-                    columns[index % 3].image(str(path), caption=path.stem, width='stretch')
-        elif summary.get('automatic_visibility'):
-            st.caption('No confirmed violations in this run.')
+        render_violation_gallery(summary)
         if summary['stop_reason'] == 'max_frames':
             st.info('Preview frame limit reached. Set the frame limit to 0 and analyze again for the full video.')
         st.caption('Worker observations repeat across frames; they are not unique-person totals. Export contains no audio.')
