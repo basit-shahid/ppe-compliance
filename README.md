@@ -15,7 +15,7 @@ matches and model detections do not establish wearing state or workplace safety.
 [Presentation slides (PDF)](docs/PPE_Presentation.pdf) ·
 [Pipeline](docs/pipeline.md) · [Code & viva guide](docs/code-walkthrough.md) ·
 [Demo checklist](docs/presentation-guide.md) · [Final audit](docs/final-audit.md) ·
-[Testing guide](docs/testing-guide.md)
+[Testing guide](docs/testing-guide.md) · **[User guide](docs/user-guide.md)**
 
 ![PPE Vision inspection workspace](docs/assets/ppe-vision-workspace.png)
 
@@ -173,6 +173,26 @@ is weakest (76.53%). Recurring/generated scenes limit validation independence.
 An independent real-camera test set and sustained deployment benchmarks are pending.
 See [training review](docs/phase-3-results.md), [experiment log](docs/experiments.csv)
 and [baseline evidence](docs/experiments/baseline-001/).
+
+## Quick install (Windows, macOS, Linux, Raspberry Pi)
+
+Get the trained `best.pt` from a teammate first (weights are not stored in Git).
+
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/basit-shahid/ppe-compliance.git; cd ppe-compliance; powershell -ExecutionPolicy Bypass -File install.ps1 --weights "$HOME\Downloads\best.pt"
+```
+
+macOS / Linux / Raspberry Pi:
+
+```bash
+git clone https://github.com/basit-shahid/ppe-compliance.git && cd ppe-compliance && bash install.sh --weights ~/Downloads/best.pt
+```
+
+Then start the app with `.\run-app.bat` (Windows) or `./run-app.sh`; add `--lan`
+to open it from a phone on the same Wi-Fi. Everything else is in the
+[user guide](docs/user-guide.md). The manual steps below remain valid.
 
 ## Setup
 

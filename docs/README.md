@@ -7,6 +7,7 @@
 - [Code walkthrough and viva](code-walkthrough.md): important modules, traced example
   and examiner questions with implementation-specific answers.
 - [Presentation guide](presentation-guide.md): setup, six-minute demo, backup and troubleshooting.
+- [User guide](user-guide.md): one-command install on Windows/macOS/Linux/Raspberry Pi and how to use the app and CLI
 - [Testing guide](testing-guide.md): step-by-step checks for team members after pulling
   `main`: install, weights, tests, app, camera/phone, reproducing results, field test.
 - [Finalization audit](final-audit.md): reviewed findings, fixes, test evidence and remaining limits.
