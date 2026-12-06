@@ -1,6 +1,6 @@
 # PPE Vision presentation slides and speaker notes
 
-Use 10 slides for an approximately 8–10 minute presentation. Insert team names,
+Use 11 slides for an approximately 9–11 minute presentation. Insert team names,
 supervisor and institution yourself. Do not present pending work as measured.
 The matching PDF is `PPE_Presentation.pdf`, built by `scripts/build_slides.py`.
 
@@ -28,7 +28,8 @@ still fail the worker's head-region check. Explain this example in one sentence.
 - Audited Construction-PPE derivative: 799 train / 200 validation images.
 - Three prepared labels: person, helmet, vest.
 - YOLO11 nano; 30 epochs; image size 640; batch 8; seed 42; Colab T4.
-- Independent test scenes remain pending.
+- Reproduced on a laptop CPU: mAP@0.5 90.2% vs 90.1%.
+- Independent human-labelled test scenes remain pending.
 
 Speaker note: Credit Ultralytics and distinguish our data preparation, fine-tuning
 and application logic from the pretrained YOLO architecture. Mention recurring
@@ -48,12 +49,15 @@ Each step has a separate module and can be tested independently.
 
 - PPE detected: both plausible matches, no quality warning.
 - Review required: weak, missing, small, cropped or ambiguous evidence.
-- Potential violation: missing item in a human-reviewed visible region.
-- Missing detections alone default to review.
+- Potential violation: missing item where the head or torso is visible.
+- Pose keypoints check visibility automatically (Phase 8).
+- Hidden or unclear regions still go to review.
 
 Speaker note: The detector threshold retains candidates; evidence acceptance is
-stricter. Detecting an object does not prove wearing state. The UI does not
-silently infer region visibility; human visibility input is supported in the CLI.
+stricter. A pretrained YOLO11n-pose model marks the head visible when two of
+nose/eyes/ears are confident, and the torso when both shoulders and a hip are. Low
+scores mean "unknown", never "absent". Detecting an object does not prove wearing
+state.
 
 ## 6. The demonstration
 
@@ -70,7 +74,8 @@ decision, even when helmet and vest match.
 
 - Every-frame analysis exports scored video and streaming JSONL.
 - Smooth recorded/camera review separates source motion from sampled AI.
-- Geometric session IDs and repeated evidence confirmation reduce flicker.
+- Violations must repeat before turning red; snapshots are logged.
+- Phone and CCTV/DVR streams supported; passwords masked.
 - Display FPS, processing FPS and playback FPS measure different things.
 
 Speaker note: Do not claim smooth display means inference on every frame.
@@ -79,18 +84,32 @@ defaults to 300 frames; limit 0 requests the whole source.
 
 ## 8. Recorded validation results
 
-- Precision: 94.99%; recall: 83.54%.
-- mAP at IoU 0.5: 90.08%; mAP at IoU 0.5:0.95: 71.15%.
+- Detector: precision 94.99%, recall 83.54%, mAP@0.5 90.08%.
 - Helmet recall is weakest: 76.53%.
-- These are development detection metrics, not final compliance accuracy.
+- Near workers, missing helmet caught: 0% before, 85.0% with pose.
+- Missing vest caught: 0% before, 87.7% with pose; false alarms about 1%.
 
 Speaker note: Explain precision as false-positive control, recall as missed-object
 coverage, and mAP as detection precision/recall aggregated over classes and IoU
-criteria. Worker status accuracy needs separately reviewed worker labels.
+criteria. The violation numbers use the dataset's own no_helmet/no_vest labels on
+workers at least 80 px tall; both rule sets are scored on the same detections.
+These are development results because validation shares scenes with training.
 
-## 9. Reliability and verification
+## 9. Local Pakistani site conditions
 
-- Automated checks cover geometry, uncertainty, tracking and failure cleanup.
+- Cheap CCTV, WhatsApp, dust, sun, low light, blur: under 5 points lost.
+- Night CCTV: mAP@0.5 falls from 90.2% to 52.5%; alarms need human checking.
+- 69 real Pakistani photos: 13 violations, 1 PPE, 48 review.
+- No turban or cap taken for a helmet in the visual check.
+
+Speaker note: The first two bullets are simulated degradations of validation
+images. The photos are freely licensed Wikimedia Commons images; the check is
+informal until two team members label the worker sheet, so do not quote it as
+accuracy. Distant workers go to review by design.
+
+## 10. Reliability and verification
+
+- 247 automated tests: geometry, pose rules, tracking, failure cleanup.
 - UI checks cover navigation, uploads, retained results and launch settings.
 - Actual CPU weights pass image and H.264 video integrity smoke checks.
 - Oversized/corrupt inputs and missing outputs produce actionable errors.
@@ -99,11 +118,11 @@ Speaker note: Show the dated verification JSON. Software tests establish behavio
 and integration; they do not establish independent real-world accuracy. Physical
 camera and sustained performance need a separate host rehearsal.
 
-## 10. Limits, next work and conclusion
+## 11. Limits, next work and conclusion
 
-- Independent real-camera worker evaluation is still required.
-- Improve small-helmet, occlusion and scene coverage with controlled experiments.
-- Benchmark sustained performance on target hardware.
+- Labelled local site footage is the next evaluation step.
+- Distant workers and night CCTV remain weak points.
+- Fine-tune on local images; benchmark sustained speed on target hardware.
 - Deliverable: an explainable, locally runnable PPE review prototype.
 
 Speaker note: Finish with what works and what is measured. Invite questions about

@@ -6,7 +6,9 @@ covering data, training, worker-level PPE checks, video and final evaluation.
 
 **Presentation milestone (16 November 2026):** the redesigned inspection workspace,
 image/video/camera pipelines, worker evidence, tracking, regression checks and
-current documentation are implemented. Independent final evaluation is pending test data. Geometry
+current documentation are implemented. **Phase 8 (December 2026)** adds automatic,
+pose-aware violation detection and local site-condition testing with measured results.
+Independent human-labelled evaluation is still pending. Geometry
 matches and model detections do not establish wearing state or workplace safety.
 
 [Project report (PDF)](docs/PPE_Project_Comprehensive_Report.pdf) ·
@@ -49,6 +51,44 @@ given. Details, rules and the before/after experiment:
   raise repeated alarms.
 
 Guide: [docs/local-site-testing.md](docs/local-site-testing.md).
+
+## Phase 8 results (December 2026)
+
+All numbers below are real measurements on the 200 Construction-PPE validation
+images or the stated photos. Validation shares scenes with training, so they are
+development results, not independent accuracy.
+
+**Detector reproduction.** Retraining baseline-001 with identical settings on a
+laptop CPU ([baseline-002-cpu](docs/experiments/baseline-002-cpu/)) gave
+mAP@0.5 **90.2%** (baseline-001: 90.1%) and mAP@0.5:0.95 **71.9%** (71.2%), so the
+training is reproducible on ordinary hardware. These weights were used below.
+
+**Automatic violations** (worker-level ground truth from the dataset's own
+`no_helmet` / `no_vest` labels; [details](docs/experiments/pose-aware/)):
+
+| Workers ≥ 80 px tall | Original rules | Pose-aware rules |
+| --- | ---: | ---: |
+| Missing helmet caught | 0% | **85.0%** (98.8% of alarms correct) |
+| Missing vest caught | 0% | **87.7%** (95.9% of alarms correct) |
+| False alarm on a worker wearing the item (helmet / vest) | 0% / 0% | 0.5% / 1.5% |
+
+Smaller (distant) workers still go to review by design, so over all workers
+48.9% of missing helmets and 56.3% of missing vests are caught.
+
+**Simulated local site conditions** ([details](docs/experiments/site-conditions/)):
+WhatsApp compression, dust, harsh sun, low light, motion blur and cheap daytime CCTV
+lower mAP@0.5 by only 0.7–4.4 points (clean 90.2%). **Night CCTV** drops it to 52.5%
+(vest recall 23%, 26% false helmet alarms); a combined CCTV + dust + glare image drops
+it to 66.2%. Night alarms should be treated as "check the footage".
+
+**Real Pakistani photos** ([details](docs/experiments/field-wikimedia-pakistan/)):
+69 freely licensed Wikimedia Commons photos of construction in Pakistan gave 62
+boxed workers: 13 potential violations, 1 PPE detected, 48 review (mostly distant).
+An informal visual check found the decisive outputs plausible and no cap or turban
+mistaken for a helmet; no accuracy is claimed until two people label the sheet.
+
+**Speed.** The field run processed 4.3 still images/s including the pose model and
+annotation (Intel Core i7-7600U CPU, 640 px input, no GPU).
 
 ## What works
 
@@ -344,8 +384,8 @@ laptop setup-verification command.
 | 4 | Worker/PPE association and image statuses | Image baseline implemented and checked |
 | 5 | Recorded video, speed measurement and webcam integration | Baseline checked; short CPU/camera measurements recorded |
 | 6 | Streamlit image/video interface and native camera monitor | Implemented and checked |
-| 7 | Independent evaluation, report and presentation | Runner and submission outline ready; independent data pending |
-| 8 | Pose-aware automatic violations, violation snapshots, cross-dataset tooling | Implemented and tested; see [pose-aware compliance](docs/pose-aware-compliance.md) |
+| 7 | Independent evaluation, report and presentation | Runner, field-test workflow and report ready; first real Pakistani photo check done; human-labelled independent test pending |
+| 8 | Pose-aware automatic violations, local-condition testing, CPU reproduction | Implemented, tested and measured; see [Phase 8 results](#phase-8-results-december-2026) |
 
 Assessment statuses: **PPE detected**, **potential violation**, **review required**.
 Missing detections alone do not prove missing equipment. Session tracking and a native

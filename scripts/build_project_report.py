@@ -29,15 +29,21 @@ PAGE_WIDTH, PAGE_HEIGHT = A4
 WIDTH = PAGE_WIDTH - 100
 
 
+FONT_CANDIDATES = [  # (regular, bold): Segoe UI on Windows, then common Linux fonts
+    ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/segoeuib.ttf"),
+    ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+]
+
+
 def register_fonts():
-    regular = Path("C:/Windows/Fonts/segoeui.ttf")
-    bold = Path("C:/Windows/Fonts/segoeuib.ttf")
-    if regular.is_file() and bold.is_file():
-        pdfmetrics.registerFont(TTFont("ReportSans", str(regular)))
-        pdfmetrics.registerFont(TTFont("ReportSansBold", str(bold)))
-        pdfmetrics.registerFontFamily("ReportSans", normal="ReportSans", bold="ReportSansBold",
-                                    italic="ReportSans", boldItalic="ReportSansBold")
-        return "ReportSans", "ReportSansBold"
+    for regular, bold in map(lambda pair: tuple(map(Path, pair)), FONT_CANDIDATES):
+        if regular.is_file() and bold.is_file():
+            pdfmetrics.registerFont(TTFont("ReportSans", str(regular)))
+            pdfmetrics.registerFont(TTFont("ReportSansBold", str(bold)))
+            pdfmetrics.registerFontFamily("ReportSans", normal="ReportSans", bold="ReportSansBold",
+                                        italic="ReportSans", boldItalic="ReportSansBold")
+            return "ReportSans", "ReportSansBold"
     return "Helvetica", "Helvetica-Bold"
 
 
@@ -94,7 +100,7 @@ def decorate(canvas, document):
     canvas.line(50, 39, PAGE_WIDTH - 50, 39)
     canvas.setFont(REGULAR, 8)
     canvas.setFillColor(GRAY)
-    canvas.drawString(50, 25, "16 November 2026 | Software readiness; independent evaluation pending")
+    canvas.drawString(50, 25, "6 December 2026 | Phase 8 update; independent human-labelled evaluation pending")
     canvas.drawRightString(PAGE_WIDTH - 50, 25, str(document.page))
     canvas.restoreState()
 
@@ -136,11 +142,11 @@ def build():
              Spacer(1, 15)]
     story.append(make_table([
         "| Snapshot | Position |",
-        "| Implemented | Detection, worker evidence, video/camera pipelines, tracking and the PPE Vision interface |",
-        "| Verified | Automated checks, real-model CPU image/video integration and browser workflow |",
-        "| Pending | Independent accuracy evaluation and sustained deployment measurements |",
+        "| Implemented | Detection, worker evidence, pose-aware violations, video/camera/stream pipelines, tracking and the PPE Vision interface |",
+        "| Verified | 247 automated checks, CPU training reproduction, violation and site-condition measurements |",
+        "| Pending | Human-labelled independent evaluation on local site footage and sustained deployment measurements |",
     ]))
-    story += [Spacer(1, 28), Paragraph("16 November 2026", styles["Subsection"]),
+    story += [Spacer(1, 28), Paragraph("16 November 2026, updated 6 December 2026", styles["Subsection"]),
               Paragraph("Prepared against the implemented repository and recorded verification. Development validation metrics are distinguished from independent final accuracy, which remains outstanding.", styles["ReportBody"]),
               Paragraph("Local inference, explicit uncertainty and reviewable evidence. Team names and institutional details can be added by the project members.", styles["Caption"]), PageBreak(),
               Paragraph("Contents", styles["CoverTitle"])]
@@ -148,7 +154,7 @@ def build():
     toc.levelStyles = [ParagraphStyle("ContentsEntry", fontName=REGULAR, fontSize=9.4,
                                       leading=13, spaceBefore=3, textColor=NAVY)]
     story += [toc, Spacer(1, 18), Paragraph("Reading guide", styles["Subsection"]),
-              Paragraph("Sections 1-4 cover scope, data and recorded training. Sections 5-9 explain the implemented pipeline, interface and failure handling. Sections 10-12 cover verification, evaluation limits and reproduction. Companion pipeline, code and demo guides provide practical examination preparation.", styles["ReportBody"])]
+              Paragraph("Sections 1-4 cover scope, data and recorded training. Sections 5-9 explain the implemented pipeline, interface and failure handling. Section 10 covers verification, section 11 the Phase 8 measured results, and sections 12-13 evaluation limits and reproduction. Companion pipeline, code and demo guides provide practical examination preparation.", styles["ReportBody"])]
     lines = SOURCE.read_text(encoding="utf-8").splitlines()
     index = next(i for i,line in enumerate(lines) if line.startswith("## "))
     while index < len(lines):
