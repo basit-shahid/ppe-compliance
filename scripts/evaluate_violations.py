@@ -32,6 +32,7 @@ from ppe_compliance.compliance import assess_detections
 from ppe_compliance.detector import FrameDetector
 
 BANDS = {"helmet": (0.0, 0.35), "vest": (0.15, 0.75)}
+NEAR_HEIGHT = 80   # px at model input; the association rules send smaller workers to review
 POSITIVE = {"helmet": "helmet", "vest": "vest"}
 NEGATIVE = {"helmet": "no_helmet", "vest": "no_vest"}
 
@@ -74,6 +75,11 @@ def ground_truth(boxes):
             truth[kind] = "present" if has and not missing else "missing" if missing and not has else "unknown"
         workers.append({"bbox_xyxy": person, **truth})
     return workers
+
+
+def size_bucket(box, width, height, image_size=640):
+    """'near' if the worker is at least NEAR_HEIGHT px tall at model-input scale, else 'far'."""
+    return "near" if (box[3]-box[1])*image_size/max(width, height) >= NEAR_HEIGHT else "far"
 
 
 def outcome(worker, kind):
@@ -136,8 +142,10 @@ def main():
     if args.output.exists():
         parser.error("Output already exists; choose a new directory")
     detector = FrameDetector(args.weights, args.confidence, args.image_size, args.device, args.pose_weights)
-    modes = {"original_rules": Counter, "pose_aware": Counter}
-    counts = {mode: {(k, s): Counter() for k in BANDS for s in ("missing", "present")} for mode in modes}
+    modes = ("original_rules", "pose_aware")
+    buckets = ("all", "near", "far")
+    counts = {mode: {b: {(k, s): Counter() for k in BANDS for s in ("missing", "present")} for b in buckets}
+              for mode in modes}
     started, rows = perf_counter(), []
     for index, image_path in enumerate(images, 1):
         frame = cv2.imread(str(image_path))
@@ -157,7 +165,8 @@ def main():
                     if worker[kind] == "unknown":
                         continue
                     value = outcome(assessment["workers"][pairs[ti]], kind) if ti in pairs else "missed"
-                    counts[mode][(kind, worker[kind])][value] += 1
+                    for bucket in ("all", size_bucket(worker["bbox_xyxy"], width, height, args.image_size)):
+                        counts[mode][bucket][(kind, worker[kind])][value] += 1
             row[mode] = dict(assessment["summary"])
         rows.append(row)
         if index % 25 == 0:
@@ -167,17 +176,21 @@ def main():
               "image_size": args.image_size, "confidence": args.confidence, "seconds": round(elapsed, 2),
               "ground_truth_rule": "no_helmet/no_vest (missing) or helmet/vest (present) box centred in the "
                                    "person's head band (top 35%) / torso band (15-75%); conflicting or absent -> skipped",
-              "results": {mode: summarize(counts[mode]) for mode in modes}}
+              "near_worker_definition": f">= {NEAR_HEIGHT} px tall at model input (image_size {args.image_size})",
+              "results": {mode: {b: summarize(counts[mode][b]) for b in buckets} for mode in modes}}
     args.output.mkdir(parents=True)
     (args.output/"violation-metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     (args.output/"per-image.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows), encoding="utf-8")
     pct = lambda v: "—" if v is None else f"{v:.1%}"
-    lines = ["| Rules | Item | GT missing | Violation recall | Violation precision | Missing → review | Present → false violation |",
-             "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
-    for mode, table in result["results"].items():
-        for kind, m in table.items():
-            lines.append(f"| {mode} | {kind} | {m['gt_missing_workers']} | {pct(m['violation_recall'])} | "
-                         f"{pct(m['violation_precision'])} | {pct(m['missing_sent_to_review'])} | {pct(m['present_false_violation'])} |")
+    lines = ["| Workers | Rules | Item | GT missing | Violation recall | Violation precision | Missing → review | Missing → green | Present → false violation |",
+             "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for bucket in buckets:
+        for mode in modes:
+            for kind, m in result["results"][mode][bucket].items():
+                lines.append(f"| {bucket} | {mode} | {kind} | {m['gt_missing_workers']} | {pct(m['violation_recall'])} | "
+                             f"{pct(m['violation_precision'])} | {pct(m['missing_sent_to_review'])} | "
+                             f"{pct(m['missing_wrongly_ok'])} | {pct(m['present_false_violation'])} |")
+    lines += ["", f"near = worker at least {NEAR_HEIGHT} px tall at model input; far workers are sent to review by design."]
     (args.output/"violation-metrics.md").write_text("\n".join(lines)+"\n", encoding="utf-8")
     print("\n".join(lines))
     print(f"Saved {args.output}")

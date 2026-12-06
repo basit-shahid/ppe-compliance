@@ -190,7 +190,7 @@ def violation_metrics(detector, condition, source, limit, seed):
             pairs = ev.match(truth, assessment["workers"])
             for ti, worker in enumerate(truth):
                 for kind in ev.BANDS:
-                    if worker[kind] != "unknown":
+                    if worker[kind] != "unknown" and ev.size_bucket(worker["bbox_xyxy"], w, h, detector.image_size) == "near":
                         value = ev.outcome(assessment["workers"][pairs[ti]], kind) if ti in pairs else "missed"
                         counts[mode][(kind, worker[kind])][value] += 1
     return {mode: ev.summarize(counts[mode]) for mode in counts}
@@ -250,7 +250,7 @@ def write_report(output, results):
         lines.append(f"| {name} | {result['description']} | {pct(d['mAP50'])} | {change} | "
                      f"{recall('person')} | {recall('helmet')} | {recall('vest')} |")
     if any("violations" in r for r in results.values()):
-        lines += ["", "## Worker-level violation recall (missing helmet / missing vest)", "",
+        lines += ["", "## Violation recall for near workers (>= 80 px tall; far workers go to review by design)", "",
                   "| Condition | Original rules helmet | Pose-aware helmet | Original rules vest | Pose-aware vest | Pose-aware false helmet violations |",
                   "| --- | ---: | ---: | ---: | ---: | ---: |"]
         for name, result in results.items():

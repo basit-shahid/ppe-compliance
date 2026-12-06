@@ -1,6 +1,7 @@
 # PPE Vision: Worker PPE Detection and Evidence Review
 
-Final implementation report. Status: 16 November 2026.
+Final implementation report. Status: 16 November 2026, updated 6 December 2026
+with Phase 8 (pose-aware violations and local site-condition testing).
 
 This report documents the implemented software and recorded development evidence.
 Independent final accuracy evaluation remains pending suitable human-reviewed
@@ -14,7 +15,10 @@ and high-visibility safety clothing in images, recorded video and camera feeds.
 A fine-tuned YOLO11 nano detector supplies object locations and scores. A separate
 geometry-based association layer assigns plausible equipment ownership, and a
 conservative policy explains whether the evidence supports PPE detected, review
-required or a human-reviewable potential violation.
+required or a human-reviewable potential violation. Phase 8 adds a pretrained
+YOLO11n-pose model that checks whether each worker's head and torso are actually
+visible, so a visible head without a helmet or a visible torso without a vest can be
+reported automatically as a potential violation instead of always going to review.
 
 The project combines dataset auditing, model fine-tuning, worker evidence rules,
 session tracking, video processing, structured reporting, an inspection interface
@@ -37,8 +41,10 @@ sustained deployment speed are evaluation objectives still requiring new data.
 | Video | Every-frame processing, tracking, H.264 dashboard and JSONL reports |
 | Camera and smooth review | Separate moving source and timestamped sampled AI panes |
 | Frontend | PPE Vision inspection workspace, comparison, worker evidence, guides and validation page |
-| Software checks | Unit, integration, UI, browser and real-model smoke verification |
-| Independent evaluation | Runner implemented; final independent data and results pending |
+| Automatic violations (Phase 8) | Pose-keypoint head/torso visibility, confirmed over repeated frames, violation snapshots and event log |
+| Local-condition testing (Phase 8) | Phone/CCTV stream input, simulated site-condition benchmark, field-test labelling and scoring workflow |
+| Software checks | 247 automated unit, integration and UI tests plus real-model smoke verification |
+| Independent evaluation | Runner and field-test workflow implemented; first real Pakistani photo check done; human-labelled independent results pending |
 
 No restricted-zone model, face identification, equipment certification check or
 autonomous enforcement system is claimed. Runtime inference uses local weights,
@@ -96,6 +102,24 @@ The checked model SHA-256 is
 Training configuration, provenance and environment evidence are retained separately
 from runtime artifacts.
 
+### CPU reproduction (baseline-002-cpu)
+
+To check that training is reproducible without a GPU, baseline-001 was retrained with
+identical settings on a laptop CPU (Intel Core i7-7600U). The run was interrupted
+after epoch 17 and resumed from its last checkpoint to complete all 30 epochs.
+
+| Validation metric | baseline-001 (Colab T4) | baseline-002-cpu |
+| --- | --- | --- |
+| Mean precision | 94.99% | 93.76% |
+| Mean recall | 83.54% | 84.57% |
+| mAP at IoU 0.5 | 90.08% | 90.19% |
+| mAP at IoU 0.5:0.95 | 71.15% | 71.92% |
+| Helmet mAP at IoU 0.5 | 83.58% | 83.7% |
+
+The two runs agree within about one point. The Phase 8 measurements in section 11
+use the baseline-002-cpu weights (SHA-256 c3b777f7...); evidence is in
+docs/experiments/baseline-002-cpu/.
+
 ## 5. Runtime architecture and data flow
 
 The main data flow is:
@@ -144,10 +168,22 @@ visibility still prevents an unsupported positive decision.
 | --- | --- |
 | PPE detected | Both required items plausibly match and no quality/visibility warning applies |
 | review required | Uncertain evidence, missing item with unknown visibility or another quality warning |
-| potential violation | Item unconfirmed in an explicitly human-reviewed visible region, with no competing warning |
+| potential violation | Item unconfirmed in a region shown to be visible (human-reviewed or pose keypoints), with no competing warning |
 
-The UI does not automatically infer region visibility. Human visibility JSON is
-optional in the image CLI and is bound to the exact source hash and current boxes.
+### Pose-aware visibility (Phase 8)
+
+With automatic visibility enabled (default in the web app; --auto-visibility on the
+CLI), a pretrained YOLO11n-pose model runs on the same frame. A head counts as
+visible when at least two of nose, eyes and ears have keypoint score 0.5 or more; a
+torso counts as visible when both shoulders and at least one hip pass. Visibility is
+only ever "seen" or "unknown", never "absent", because a low keypoint score can mean
+occlusion. Pose boxes are matched to workers by IoU of at least 0.5. Keypoints also
+rescue a crouching worker's helmet that falls outside the fixed head band, and
+explain a helmet held in the hand rather than worn. A human visibility file still
+overrides the pose result per region. Without pose, behaviour is unchanged.
+
+Human visibility JSON remains optional in the image CLI and is bound to the exact
+source hash and current boxes.
 Zero workers does not establish an empty or safe scene. Detected equipment does
 not prove wearing state.
 
@@ -174,6 +210,14 @@ are session-local and can change at crossings. Default green confirmation needs
 three observations spanning at least 0.2 seconds; uncertain current evidence
 removes green immediately. Evidence expires after a 0.5-second gap and tracks
 retire after 1.2 seconds. Transition events avoid repeated alerts per frame.
+
+In Phase 8 a violation also needs repeated evidence before it is shown in red. When
+analysis is slow (CPU laptop or laggy stream) the evidence gap and track lifetime
+stretch with the measured analysis interval, up to 6 and 12 seconds, so one worker
+keeps one ID. Confirmed violations are written to events.jsonl with an annotated
+snapshot, at most one per track every 30 seconds. The camera command also accepts
+phone (IP Webcam, DroidCam) and CCTV/DVR (RTSP over TCP) stream URLs, with passwords
+masked in every saved log and summary.
 
 Processing FPS, display FPS and playback FPS describe different measurements.
 Hardware, source resolution, model input and warmup must accompany any speed
@@ -249,7 +293,61 @@ The smoke clip repeats a development validation still. It is an integration
 fixture, not natural-motion or independent accuracy evidence. Current CUDA and
 physical camera behavior are not established by this CPU audit.
 
-## 11. Final evaluation plan and limitations
+## 11. Phase 8 measured results
+
+All measurements use the 200 validation images or the stated photos. Because
+validation shares scenes with training, they are development results.
+
+### Automatic violation detection
+
+The source dataset's no_helmet and no_vest boxes, discarded from the three-class
+training data, give worker-level ground truth for missing PPE. Both rule sets are
+scored on the same detections, so only the rules differ. Near workers are at least
+80 pixels tall at the 640-pixel model input; smaller workers already go to review.
+
+| Near workers | Original rules | Pose-aware rules |
+| --- | --- | --- |
+| Missing helmet caught | 0% | 85.0% (98.8% precision) |
+| Missing vest caught | 0% | 87.7% (95.9% precision) |
+| False violation on compliant worker (helmet / vest) | 0% / 0% | 0.5% / 1.5% |
+
+Over all workers, including distant ones, 48.9% of missing helmets and 56.3% of
+missing vests are caught. Missing PPE shown as compliant stays at 1-5%; it comes from
+detector errors, not from the rules. Lowering the 80-pixel limit, a 960-pixel input
+and pose on enlarged worker crops were tried and rejected because they reduced alarm
+precision.
+
+### Simulated local site conditions
+
+The validation images were degraded to imitate local cameras and sites.
+
+| Condition | mAP at IoU 0.5 | Near missing helmets caught | False helmet violations |
+| --- | --- | --- | --- |
+| Clean | 90.2% | 85% | 0.5% |
+| Low-cost DVR / CCTV | 85.7% | 83% | 1.1% |
+| WhatsApp forward | 89.5% | 82% | 0.0% |
+| Dust haze | 87.1% | 68% | 1.1% |
+| Harsh sun | 87.2% | 71% | 4.3% |
+| Low light | 87.4% | 75% | 1.6% |
+| Motion blur | 87.1% | 82% | 0.5% |
+| Night CCTV (grey, grainy) | 52.5% | 37% | 25.9% |
+| CCTV + dust + glare | 66.2% | 62% | 9.7% |
+
+Single degradations cost under 5 points. Night CCTV removes vest colour (vest recall
+23%) and produces many false helmet alarms, so night alarms must be checked by a
+person.
+
+### Real photos from Pakistan
+
+No public PPE dataset from Pakistani sites was found. As a first real-image check, 69
+freely licensed Wikimedia Commons photos of construction in Pakistan were processed:
+62 workers were boxed, 13 reported as potential violations, 1 as PPE detected and 48
+as review, mostly distant people in wide scenes. An informal visual check found the
+decisive outputs plausible and no cap or turban taken for a helmet. No accuracy is
+claimed until two team members label the worker sheet. The run processed 4.3 still
+images per second including the pose model (Intel Core i7-7600U CPU, 640-pixel input).
+
+## 12. Final evaluation plan and limitations
 
 Independent worker evaluation requires a frozen reviewer-annotated manifest of
 real-camera scenes. Split by site/camera/session before sampling to avoid
@@ -265,10 +363,16 @@ hash checks cannot prove it.
 
 Important limits remain helmet recall, geometric wearing-state ambiguity,
 tracking ID switches, variable-rate video timing, driver buffering and CPU speed.
+Phase 8 measurements add three more: distant workers below about 80 pixels are not
+judged, night CCTV is unreliable, and the pose model is trained on everyday people,
+so heavy clothing or unusual angles push workers to review. Keypoints show that a
+region is visible, not that equipment is worn correctly. Labelled footage from local
+sites (phone, WhatsApp and DVR) is the next evaluation step; the field-test workflow
+in docs/local-site-testing.md is ready for it.
 The work is ready for a software demonstration with these limits stated. It is
 not a certified industrial safety system or a completed independent evaluation.
 
-## 12. Reproduction and presentation preparation
+## 13. Reproduction and presentation preparation
 
 Run from the project root with Python 3.10+ for the application. Packaging scripts
 may require Python 3.11+. The checked Windows environment uses Python 3.13.
@@ -289,7 +393,9 @@ downloads, pipeline page and validation limits before presenting.
 The documentation pack contains docs/pipeline.md for architecture,
 docs/code-walkthrough.md for code/viva preparation, docs/presentation-guide.md for
 the demo script and recovery steps, docs/final-audit.md for findings, and
-docs/submission-slides.md for slide content and speaker notes.
+docs/submission-slides.md for slide content and speaker notes. Phase 8 is documented
+in docs/pose-aware-compliance.md and docs/local-site-testing.md, with evidence in
+docs/experiments/.
 
 The prior Phase 3 report source is preserved in
 docs/archive/phase-3-project-report.md as historical material. The current report

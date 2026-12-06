@@ -113,8 +113,12 @@ worker gets at most one violation snapshot per 30 s.
 
 ## Known local-condition risks
 
-- **Night CCTV without colour** removes the orange/yellow of vests; vest recall
-  drops sharply (see the benchmark).
+- **Night CCTV without colour** removes the orange/yellow of vests: in the simulated
+  benchmark vest recall fell from 88% to 23%, and 26% of compliant near workers got a
+  false helmet violation. Treat night alarms as "check the footage", not as proof.
+- **Combined CCTV + dust + glare** ("typical local site") dropped mAP50 from 90.2% to
+  66.2% with 9.7% false helmet violations. Moderate single problems (WhatsApp, dust,
+  sun, low light, blur, cheap daytime CCTV) cost only 0.7–4.4 mAP50 points.
 - **Caps, topis and turbans** may be mistaken for helmets — label them `no` so the
   field test measures this.
 - **Far CCTV views**: workers below ~80 px tall go to review by design.
