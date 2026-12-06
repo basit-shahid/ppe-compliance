@@ -44,3 +44,6 @@ No natural-motion accuracy or sustained performance claim is made.
 - [Finished-player motion investigation](colab-video/finished-player-motion.md): source/export optical-flow alignment, actual visible-browser delivery tests, in-app frame counters and paced terminal review.
 
 - [Recorded live review](../recorded-live-review.md): native source-paced playback with selected-frame AI; full 270-frame ordering, unmodified source-pane pixels and sample-hash verification.
+
+- [baseline-002-cpu](baseline-002-cpu/README.md): 30-epoch CPU reproduction of baseline-001 (mAP50 0.902 vs 0.901); weights used for the pose-aware and site-condition results.
+- [Pose-aware violation experiment](pose-aware/README.md) and [simulated local site conditions](site-conditions/README.md) (Phase 8).

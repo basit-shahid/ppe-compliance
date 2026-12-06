@@ -1,11 +1,11 @@
 {
   "split": "val",
   "images": 200,
-  "weights": "runs/train/baseline-002-cpu/weights/best.pt",
+  "weights": "models/best.pt",
   "pose_weights": "yolo11n-pose.pt",
   "image_size": 640,
   "confidence": 0.25,
-  "seconds": 50.34,
+  "seconds": 40.25,
   "ground_truth_rule": "no_helmet/no_vest (missing) or helmet/vest (present) box centred in the person's head band (top 35%) / torso band (15-75%); conflicting or absent -> skipped",
   "near_worker_definition": ">= 80 px tall at model input (image_size 640)",
   "results": {
@@ -16,21 +16,21 @@
           "gt_present_workers": 281,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.8563218390804598,
-          "missing_wrongly_ok": 0.028735632183908046,
-          "missing_worker_not_detected": 0.11494252873563218,
-          "present_correctly_ok": 0.7259786476868327,
+          "missing_sent_to_review": 0.8448275862068966,
+          "missing_wrongly_ok": 0.04597701149425287,
+          "missing_worker_not_detected": 0.10919540229885058,
+          "present_correctly_ok": 0.7473309608540926,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 149,
-              "missed": 20,
-              "ok": 5
+              "review": 147,
+              "missed": 19,
+              "ok": 8
             },
             "present": {
-              "review": 61,
-              "ok": 204,
-              "missed": 16
+              "review": 56,
+              "ok": 210,
+              "missed": 15
             }
           }
         },
@@ -39,20 +39,20 @@
           "gt_present_workers": 337,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.7777777777777778,
-          "missing_wrongly_ok": 0.047619047619047616,
-          "missing_worker_not_detected": 0.1746031746031746,
-          "present_correctly_ok": 0.8338278931750742,
+          "missing_sent_to_review": 0.8095238095238095,
+          "missing_wrongly_ok": 0.031746031746031744,
+          "missing_worker_not_detected": 0.15873015873015872,
+          "present_correctly_ok": 0.8605341246290801,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 98,
-              "missed": 22,
-              "ok": 6
+              "review": 102,
+              "missed": 20,
+              "ok": 4
             },
             "present": {
-              "review": 43,
-              "ok": 281,
+              "ok": 290,
+              "review": 34,
               "missed": 13
             }
           }
@@ -64,20 +64,21 @@
           "gt_present_workers": 185,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.96,
-          "missing_wrongly_ok": 0.02,
-          "missing_worker_not_detected": 0.02,
-          "present_correctly_ok": 0.9081081081081082,
+          "missing_sent_to_review": 0.93,
+          "missing_wrongly_ok": 0.04,
+          "missing_worker_not_detected": 0.03,
+          "present_correctly_ok": 0.9567567567567568,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 96,
-              "ok": 2,
-              "missed": 2
+              "review": 93,
+              "ok": 4,
+              "missed": 3
             },
             "present": {
-              "ok": 168,
-              "review": 17
+              "ok": 177,
+              "review": 7,
+              "missed": 1
             }
           }
         },
@@ -86,20 +87,21 @@
           "gt_present_workers": 204,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.9382716049382716,
-          "missing_wrongly_ok": 0.04938271604938271,
-          "missing_worker_not_detected": 0.012345679012345678,
-          "present_correctly_ok": 0.9509803921568627,
+          "missing_sent_to_review": 0.9629629629629629,
+          "missing_wrongly_ok": 0.012345679012345678,
+          "missing_worker_not_detected": 0.024691358024691357,
+          "present_correctly_ok": 0.9656862745098039,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 76,
-              "ok": 4,
-              "missed": 1
+              "review": 78,
+              "missed": 2,
+              "ok": 1
             },
             "present": {
-              "ok": 194,
-              "review": 10
+              "ok": 197,
+              "missed": 2,
+              "review": 5
             }
           }
         }
@@ -110,21 +112,21 @@
           "gt_present_workers": 96,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.7162162162162162,
-          "missing_wrongly_ok": 0.04054054054054054,
-          "missing_worker_not_detected": 0.24324324324324326,
-          "present_correctly_ok": 0.375,
+          "missing_sent_to_review": 0.7297297297297297,
+          "missing_wrongly_ok": 0.05405405405405406,
+          "missing_worker_not_detected": 0.21621621621621623,
+          "present_correctly_ok": 0.34375,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 53,
-              "missed": 18,
-              "ok": 3
+              "review": 54,
+              "missed": 16,
+              "ok": 4
             },
             "present": {
-              "review": 44,
-              "missed": 16,
-              "ok": 36
+              "review": 49,
+              "ok": 33,
+              "missed": 14
             }
           }
         },
@@ -133,21 +135,21 @@
           "gt_present_workers": 133,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.4888888888888889,
-          "missing_wrongly_ok": 0.044444444444444446,
-          "missing_worker_not_detected": 0.4666666666666667,
-          "present_correctly_ok": 0.6541353383458647,
+          "missing_sent_to_review": 0.5333333333333333,
+          "missing_wrongly_ok": 0.06666666666666667,
+          "missing_worker_not_detected": 0.4,
+          "present_correctly_ok": 0.6992481203007519,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 22,
-              "missed": 21,
-              "ok": 2
+              "review": 24,
+              "missed": 18,
+              "ok": 3
             },
             "present": {
-              "review": 33,
-              "ok": 87,
-              "missed": 13
+              "ok": 93,
+              "review": 29,
+              "missed": 11
             }
           }
         }
@@ -159,49 +161,49 @@
           "gt_missing_workers": 174,
           "gt_present_workers": 281,
           "violation_recall": 0.4885057471264368,
-          "violation_precision": 0.9770114942528736,
-          "missing_sent_to_review": 0.367816091954023,
-          "missing_wrongly_ok": 0.028735632183908046,
-          "missing_worker_not_detected": 0.11494252873563218,
-          "present_correctly_ok": 0.7259786476868327,
-          "present_false_violation": 0.0071174377224199285,
+          "violation_precision": 0.9883720930232558,
+          "missing_sent_to_review": 0.3563218390804598,
+          "missing_wrongly_ok": 0.04597701149425287,
+          "missing_worker_not_detected": 0.10919540229885058,
+          "present_correctly_ok": 0.7473309608540926,
+          "present_false_violation": 0.0035587188612099642,
           "raw_counts": {
             "missing": {
               "violation": 85,
-              "review": 64,
-              "missed": 20,
-              "ok": 5
+              "review": 62,
+              "missed": 19,
+              "ok": 8
             },
             "present": {
-              "review": 59,
-              "ok": 204,
-              "missed": 16,
-              "violation": 2
+              "review": 55,
+              "ok": 210,
+              "missed": 15,
+              "violation": 1
             }
           }
         },
         "vest": {
           "gt_missing_workers": 126,
           "gt_present_workers": 337,
-          "violation_recall": 0.49206349206349204,
-          "violation_precision": 0.96875,
-          "missing_sent_to_review": 0.2857142857142857,
-          "missing_wrongly_ok": 0.047619047619047616,
-          "missing_worker_not_detected": 0.1746031746031746,
-          "present_correctly_ok": 0.8338278931750742,
-          "present_false_violation": 0.005934718100890208,
+          "violation_recall": 0.5634920634920635,
+          "violation_precision": 0.9594594594594594,
+          "missing_sent_to_review": 0.24603174603174602,
+          "missing_wrongly_ok": 0.031746031746031744,
+          "missing_worker_not_detected": 0.15873015873015872,
+          "present_correctly_ok": 0.8605341246290801,
+          "present_false_violation": 0.008902077151335312,
           "raw_counts": {
             "missing": {
-              "violation": 62,
-              "review": 36,
-              "missed": 22,
-              "ok": 6
+              "violation": 71,
+              "review": 31,
+              "missed": 20,
+              "ok": 4
             },
             "present": {
-              "review": 41,
-              "ok": 281,
+              "ok": 290,
+              "review": 31,
               "missed": 13,
-              "violation": 2
+              "violation": 3
             }
           }
         }
@@ -211,47 +213,49 @@
           "gt_missing_workers": 100,
           "gt_present_workers": 185,
           "violation_recall": 0.85,
-          "violation_precision": 0.9770114942528736,
-          "missing_sent_to_review": 0.11,
-          "missing_wrongly_ok": 0.02,
-          "missing_worker_not_detected": 0.02,
-          "present_correctly_ok": 0.9081081081081082,
-          "present_false_violation": 0.010810810810810811,
+          "violation_precision": 0.9883720930232558,
+          "missing_sent_to_review": 0.08,
+          "missing_wrongly_ok": 0.04,
+          "missing_worker_not_detected": 0.03,
+          "present_correctly_ok": 0.9567567567567568,
+          "present_false_violation": 0.005405405405405406,
           "raw_counts": {
             "missing": {
               "violation": 85,
-              "ok": 2,
-              "review": 11,
-              "missed": 2
+              "ok": 4,
+              "review": 8,
+              "missed": 3
             },
             "present": {
-              "ok": 168,
-              "review": 15,
-              "violation": 2
+              "ok": 177,
+              "review": 6,
+              "missed": 1,
+              "violation": 1
             }
           }
         },
         "vest": {
           "gt_missing_workers": 81,
           "gt_present_workers": 204,
-          "violation_recall": 0.7654320987654321,
-          "violation_precision": 0.96875,
-          "missing_sent_to_review": 0.1728395061728395,
-          "missing_wrongly_ok": 0.04938271604938271,
-          "missing_worker_not_detected": 0.012345679012345678,
-          "present_correctly_ok": 0.9509803921568627,
-          "present_false_violation": 0.00980392156862745,
+          "violation_recall": 0.8765432098765432,
+          "violation_precision": 0.9594594594594594,
+          "missing_sent_to_review": 0.08641975308641975,
+          "missing_wrongly_ok": 0.012345679012345678,
+          "missing_worker_not_detected": 0.024691358024691357,
+          "present_correctly_ok": 0.9656862745098039,
+          "present_false_violation": 0.014705882352941176,
           "raw_counts": {
             "missing": {
-              "violation": 62,
-              "review": 14,
-              "ok": 4,
-              "missed": 1
+              "violation": 71,
+              "review": 7,
+              "missed": 2,
+              "ok": 1
             },
             "present": {
-              "ok": 194,
-              "review": 8,
-              "violation": 2
+              "ok": 197,
+              "missed": 2,
+              "review": 2,
+              "violation": 3
             }
           }
         }
@@ -262,21 +266,21 @@
           "gt_present_workers": 96,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.7162162162162162,
-          "missing_wrongly_ok": 0.04054054054054054,
-          "missing_worker_not_detected": 0.24324324324324326,
-          "present_correctly_ok": 0.375,
+          "missing_sent_to_review": 0.7297297297297297,
+          "missing_wrongly_ok": 0.05405405405405406,
+          "missing_worker_not_detected": 0.21621621621621623,
+          "present_correctly_ok": 0.34375,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 53,
-              "missed": 18,
-              "ok": 3
+              "review": 54,
+              "missed": 16,
+              "ok": 4
             },
             "present": {
-              "review": 44,
-              "missed": 16,
-              "ok": 36
+              "review": 49,
+              "ok": 33,
+              "missed": 14
             }
           }
         },
@@ -285,21 +289,21 @@
           "gt_present_workers": 133,
           "violation_recall": 0.0,
           "violation_precision": null,
-          "missing_sent_to_review": 0.4888888888888889,
-          "missing_wrongly_ok": 0.044444444444444446,
-          "missing_worker_not_detected": 0.4666666666666667,
-          "present_correctly_ok": 0.6541353383458647,
+          "missing_sent_to_review": 0.5333333333333333,
+          "missing_wrongly_ok": 0.06666666666666667,
+          "missing_worker_not_detected": 0.4,
+          "present_correctly_ok": 0.6992481203007519,
           "present_false_violation": 0.0,
           "raw_counts": {
             "missing": {
-              "review": 22,
-              "missed": 21,
-              "ok": 2
+              "review": 24,
+              "missed": 18,
+              "ok": 3
             },
             "present": {
-              "review": 33,
-              "ok": 87,
-              "missed": 13
+              "ok": 93,
+              "review": 29,
+              "missed": 11
             }
           }
         }

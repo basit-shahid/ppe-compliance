@@ -1,0 +1,42 @@
+{
+  "split": "validation",
+  "weights": "models/best.pt (runs/train/baseline-002-cpu/weights/best.pt, epoch 30)",
+  "weights_sha256": "c3b777f721e770ed85cf1a7477183c9f79e781c57c6ab3b6ce7beeb06c6c45d5",
+  "aggregate": {
+    "metrics/precision(B)": 0.9376327102252914,
+    "metrics/recall(B)": 0.8456508268307871,
+    "metrics/mAP50(B)": 0.9018568913486732,
+    "metrics/mAP50-95(B)": 0.7191751939747014,
+    "fitness": 0.7191751939747014
+  },
+  "per_class": [
+    {
+      "class": "person",
+      "precision": 0.9487286199238547,
+      "recall": 0.884810571718631,
+      "mAP50": 0.9411798088978517,
+      "mAP50_95": 0.7673035157523038
+    },
+    {
+      "class": "helmet",
+      "precision": 0.9270517923325655,
+      "recall": 0.7755102040816326,
+      "mAP50": 0.8368136832341606,
+      "mAP50_95": 0.651565711396387
+    },
+    {
+      "class": "vest",
+      "precision": 0.9371177184194541,
+      "recall": 0.8766317046920977,
+      "mAP50": 0.9275771819140071,
+      "mAP50_95": 0.7386563547754138
+    }
+  ],
+  "hardware": "Intel Core i7-7600U CPU (4 threads), no GPU",
+  "versions": {
+    "python": "3.12.3",
+    "ultralytics": "8.4.227",
+    "torch": "2.15.0+cpu"
+  },
+  "note": "Speed not recorded: validation ran while another benchmark used the CPU."
+}

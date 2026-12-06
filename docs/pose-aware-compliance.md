@@ -93,22 +93,22 @@ the three-class training data discards. They give worker-level ground truth for
 training. `scripts/evaluate_violations.py` runs the detector once per image and
 scores **both rule sets on the same detections**, so only the rules differ.
 
-Results on all 200 validation images (best epoch-16 checkpoint of the CPU reproduction;
-see [experiments/pose-aware/](experiments/pose-aware/) for files and how to re-run
-with the final weights):
+Results on all 200 validation images (final weights of the 30-epoch CPU reproduction
+[baseline-002-cpu](experiments/baseline-002-cpu/), mAP50 0.902; files in
+[experiments/pose-aware/](experiments/pose-aware/)):
 
 | Workers | Rules | Missing helmet caught | Helmet alarm precision | Missing vest caught | Vest alarm precision | False alarm on compliant worker (helmet / vest) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Near (≥ 80 px) | Original | 0% | — | 0% | — | 0% / 0% |
-| Near (≥ 80 px) | **Pose-aware** | **85.0%** | **97.7%** | **76.5%** | **96.9%** | 1.1% / 1.0% |
+| Near (≥ 80 px) | **Pose-aware** | **85.0%** | **98.8%** | **87.7%** | **95.9%** | 0.5% / 1.5% |
 | Far (< 80 px) | Both | 0% (review by design) | — | 0% | — | 0% / 0% |
-| All | Pose-aware | 48.9% | 97.7% | 49.2% | 96.9% | 0.7% / 0.6% |
+| All | Pose-aware | 48.9% | 98.8% | 56.3% | 95.9% | 0.4% / 0.9% |
 
 "Near" means the worker is at least 80 px tall at the 640 px model input — the size
 below which the original association rules already send a worker to review. The
 original rules catch no violations at any distance; pose-aware rules catch about
-three quarters or more of near violations with about 1% false alarms. Missing PPE
-shown as green (the dangerous error) is unchanged at 2–5%, because it comes from the
+85–88% of near violations with about 1% false alarms. Missing PPE shown as green
+(the dangerous error) is unchanged at 1–5%, because it comes from the
 detector seeing a helmet/vest that the labels say is absent, not from the rules.
 
 ### Things tried and not adopted
