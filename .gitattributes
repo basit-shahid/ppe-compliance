@@ -10,3 +10,7 @@
 *.pdf binary
 *.png binary
 *.jpg binary
+# Windows launchers need CRLF; shell scripts need LF on every platform.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
