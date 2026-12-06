@@ -21,6 +21,55 @@ from ppe_compliance.rendering import draw_assessment, resize_frame
 from ppe_compliance.tracking import WorkerTracker
 
 
+STREAM_SCHEMES = ("rtsp://", "rtsps://", "http://", "https://", "rtmp://", "udp://", "tcp://")
+
+
+def is_stream_url(value):
+    return isinstance(value, str) and value.strip().lower().startswith(STREAM_SCHEMES)
+
+
+def redact_url(url):
+    """Omit credentials, query and fragment from camera reporting URLs."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    parts = urlsplit(url)
+    netloc = f"***@{parts.netloc.rsplit('@', 1)[1]}" if parts.username is not None else parts.netloc
+    return urlunsplit(parts._replace(netloc=netloc, query="", fragment=""))
+
+
+@contextmanager
+def stream_camera_context(url, timeout_seconds=10.):
+    """Network camera: phone IP-camera apps (HTTP/MJPEG) or CCTV/DVR RTSP streams.
+
+    Uses FFmpeg with a small buffer so the low-latency reader sees recent frames.
+    Typical URLs: IP Webcam app http://PHONE-IP:8080/video, DroidCam
+    http://PHONE-IP:4747/video, Hikvision rtsp://USER:PASS@DVR-IP:554/Streaming/Channels/101,
+    Dahua rtsp://USER:PASS@DVR-IP:554/cam/realmonitor?channel=1&subtype=0.
+    """
+    import os
+    import cv2
+
+    if not is_stream_url(url):
+        raise ValueError("Stream URL must start with rtsp://, http://, https://, rtmp://, udp:// or tcp://")
+    if url.lower().startswith("rtsp") and "OPENCV_FFMPEG_CAPTURE_OPTIONS" not in os.environ:
+        # TCP survives the lossy Wi-Fi/4G links common on sites better than UDP.
+        os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
+    capture = cv2.VideoCapture(url, cv2.CAP_FFMPEG,
+                               [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, int(timeout_seconds*1000),
+                                cv2.CAP_PROP_READ_TIMEOUT_MSEC, int(timeout_seconds*1000)])
+    try:
+        if not capture.isOpened():
+            raise RuntimeError(f"Cannot open stream {redact_url(url)}; check the URL, Wi-Fi/network and camera password")
+        capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        yield capture, {"backend": "ffmpeg-stream", "stream": redact_url(url),
+                        "stream_width": capture.get(cv2.CAP_PROP_FRAME_WIDTH),
+                        "stream_height": capture.get(cv2.CAP_PROP_FRAME_HEIGHT),
+                        "stream_fps": fps if math.isfinite(fps) else None}
+    finally:
+        capture.release()
+
+
 @contextmanager
 def local_camera_context(index, backend="auto", exposure=None, brightness=None, width=None, height=None, fps=None):
     """Local camera compatibility controls for the independent live capture owner.
@@ -97,11 +146,34 @@ def local_camera_context(index, backend="auto", exposure=None, brightness=None, 
             capture.release()
 
 
+def is_confirmed_violation(event):
+    return event.get("type") == "status_changed" and event.get("status") == "potential violation"
+
+
+def snapshot_due(memo, event, cooldown_seconds=30.):
+    """At most one snapshot per tracked worker per cooldown; the event is still logged."""
+    last = memo.get(event["track_id"])
+    if last is not None and event["time_seconds"]-last < cooldown_seconds:
+        return False
+    memo[event["track_id"]] = event["time_seconds"]
+    return True
+
+
+def save_violation_snapshot(run_dir, event, image, frame_index):
+    """Save the annotated frame for a confirmed violation; return its relative path."""
+    import cv2
+
+    folder = run_dir / "violations"
+    folder.mkdir(exist_ok=True)
+    name = f"{event['event_id']:05d}-{event['track_id']}-frame{frame_index:06d}.jpg"
+    return f"violations/{name}" if cv2.imwrite(str(folder / name), image) else None
+
+
 def process_video(source, weights="models/best.pt", confidence=.25, image_size=640,
                   device="cpu", output_dir=Path("outputs"), rules=None, preview=False,
                   max_frames=None, output_fps=None, on_progress=None,
                   camera_exposure=None, camera_brightness=None, camera_backend="auto", tracking=False,
-                  view="frame", detail=False, show_scores=True, export_profile="standard", processing_height=None):
+                  view="frame", detail=False, show_scores=True, export_profile="standard", processing_height=None, pose_weights=None):
     """Process a local video Path or nonnegative camera index; return run summary.
 
     No frame skipping or manual visibility propagation. Tracking is opt-in. A constant-rate
@@ -155,13 +227,15 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
     rules = rules or AssociationRules()
     if type(tracking) is not bool:
         raise ValueError("tracking must be a boolean flag")
-    tracker=WorkerTracker() if tracking else None
+    tracker=WorkerTracker() if tracking or pose_weights else None
     started = perf_counter()
     capture = writer = dashboard_writer = frame_log = event_log = None
     dashboard_renderer = None
     run_dir = None
     detector = None
     processed = 0
+    confirmed_violation_events = violation_snapshots = 0
+    snapshot_memo = {}
     rejected_detections = frames_with_rejections = 0
     totals = Counter()
     first_frame_seconds = None
@@ -222,7 +296,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
             raise ValueError("Video FPS metadata unavailable; pass --output-fps explicitly")
         source_hash = None if camera else file_sha256(Path(capture_source))
         model_start = perf_counter()
-        detector = FrameDetector(weights, confidence, image_size, device)
+        detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
         model_load_seconds = perf_counter()-model_start
         if not {"person", "helmet", "vest"} <= {n.casefold() for n in detector.model_classes.values()}:
             raise ValueError("Video assessment requires PPE-trained person/helmet/vest weights")
@@ -239,7 +313,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                     cv2.VideoWriter_fourcc(*'mp4v'), selected_fps, (1280, 720))
                 if not dashboard_writer.isOpened():
                     raise RuntimeError('Cannot open dashboard MP4 writer')
-        if tracker:
+        if tracking:
             event_log=(run_dir/'events.jsonl').open('w',encoding='utf-8')
         if preview:
             try:
@@ -298,21 +372,40 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
             assessment = assess_detections(raw, frame_hash, rules)
             if tracker:
                 at=processed/source_fps if source_fps and not camera else decoded-loop_start
-                assessment=tracker.update(assessment,at)
-                for event in assessment.get('status_events',[]):
-                    event_log.write(json.dumps(event)+'\n')
-                event_log.flush()
+                tracked = tracker.update(assessment, at)
+                if tracking:
+                    assessment = tracked
+                else:
+                    # Use temporal evidence only to gate violations. Keep frame-local
+                    # IDs and the original handling of all other statuses.
+                    for worker, candidate in zip(assessment["workers"], tracked["workers"]):
+                        if worker["status"] == "potential violation" and candidate["status"] == "review required":
+                            worker["status"] = candidate["status"]
+                            worker["reasons"] = candidate["reasons"]
+                            assessment["summary"]["potential violation"] -= 1
+                            assessment["summary"]["review required"] += 1
             assessed = perf_counter()
             fit = ((944, 532) if view == 'dashboard' else (1920, 1080)) if efficient else None
             annotated = draw_assessment(processing_frame if efficient else frame, assessment, raw["detections"],
                                         detail=detail, show_scores=show_scores, fit=fit)
+            if tracker:
+                for event in tracked["status_events"]:
+                    if is_confirmed_violation(event):
+                        confirmed_violation_events += 1
+                        if event_log and snapshot_due(snapshot_memo, event):
+                            event['snapshot'] = save_violation_snapshot(run_dir, event, annotated, processed)
+                            violation_snapshots += event['snapshot'] is not None
+                    if event_log:
+                        event_log.write(json.dumps(event)+'\n')
+                if event_log:
+                    event_log.flush()
             annotation_resolution = (annotated.shape[1], annotated.shape[0])
             screen = annotated
             if dashboard_renderer:
                 timestamp = processed/selected_fps
                 packet = SimpleNamespace(sequence=processed, received_at=timestamp, frame=frame)
                 result = SimpleNamespace(source=packet, annotated=annotated, assessment=assessment,
-                                         recent_events=tuple(tracker.history) if tracker else ())
+                                         recent_events=tuple(tracker.history) if tracking else ())
                 # Recorded evidence is tied to the displayed source frame, not
                 # wall-clock age. Slow offline processing never hides its boxes.
                 screen = dashboard_renderer.render(packet, result, True, timestamp,
@@ -476,8 +569,12 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
                                          "first": first_frame_seconds},
                "frame_latency_scope": "read through JSONL flush; progress/stop handling and final resource flushing are included in wall-clock throughput instead",
                "worker_observations": dict(totals),
-               "tracking_enabled":tracking,"tracking":tracker.summary() if tracker else None,
-               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. No automatic missing-PPE violations. Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
+               "tracking_enabled":tracking,"tracking":tracker.summary() if tracking else None,
+               "pose_weights": getattr(detector, "pose_weights", None),
+               "automatic_visibility": bool(pose_weights),
+               "confirmed_violation_events": confirmed_violation_events,
+               "violation_snapshots": violation_snapshots,
+               "note": "Worker observations are per frame, not unique people. Optional geometric track IDs are session-local, not verified identity. " + ("Pose keypoints decide head/torso visibility: a visible region without matching PPE is a potential violation; violations require repeated evidence. With tracking enabled, eligible episodes save a snapshot under violations/." if pose_weights else "No automatic missing-PPE violations (enable pose-based visibility for them).") + " Model-input size and source resolution affect speed and recall. Webcam driver buffering/drops are not measured; stream elapsed time is not a device capture timestamp. Constant-FPS webcam output may play faster/slower than wall time. File timestamps use nominal FPS, not variable-rate presentation timestamps. EOF and decode failure cannot always be distinguished from backend metadata."}
     if run_dir is not None:
         (run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     if failure is not None:

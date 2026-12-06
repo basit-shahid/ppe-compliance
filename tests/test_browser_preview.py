@@ -3,16 +3,17 @@
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 from time import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import cv2
 import numpy as np
 
 from ppe_compliance.browser_preview import (BrowserPreview, LEASE_SECONDS, atomic_write,
-    run_worker, start_browser_preview, write_status)
+    render_browser_preview, run_worker, start_browser_preview, write_status)
 
 
 class BrowserPreviewTests(unittest.TestCase):
@@ -66,6 +67,33 @@ class BrowserPreviewTests(unittest.TestCase):
         self.assertEqual(job.snapshot()['status'],'failed')
         write_status(job.folder,status='completed',message='done')
         self.assertEqual(job.snapshot()['status'],'completed')
+
+    def test_finished_video_gallery_uses_job_summary_without_full_analysis_result(self):
+        job = self.job()
+        self.process.poll.return_value = 0
+        run = self.root/'run'
+        (run/'violations').mkdir(parents=True)
+        snapshot = run/'violations'/'00002-T001-frame000003.jpg'
+        self.assertTrue(cv2.imwrite(str(snapshot), np.zeros((20, 20, 3), np.uint8)))
+        summary = {'run_directory': str(run), 'automatic_visibility': True, 'confirmed_violation_events': 1}
+        write_status(job.folder, status='completed', summary=summary)
+        st = MagicMock()
+        st.fragment.return_value = lambda fn: fn
+        st.session_state = {'finished_browser_preview': job.folder.name}
+        st.button.return_value = False
+        with patch.dict(sys.modules, {'streamlit': st}):
+            render_browser_preview(job)
+            st.columns.return_value[0].image.assert_called_once_with(str(snapshot), caption=snapshot.stem, width='stretch')
+            st.metric.assert_not_called()
+            snapshot.unlink()
+            st.caption.reset_mock()
+            render_browser_preview(job)
+            st.caption.assert_any_call(f'Saved evidence: {run}')
+            self.assertNotIn('No confirmed violations in this run.',
+                             [call.args[0] for call in st.caption.call_args_list])
+            write_status(job.folder, status='completed', summary={**summary, 'confirmed_violation_events': 0})
+            render_browser_preview(job)
+            st.caption.assert_any_call('No confirmed violations in this run.')
 
     def test_stop_has_bounded_process_fallback(self):
         job=self.job();job.stop()

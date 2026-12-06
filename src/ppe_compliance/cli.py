@@ -81,6 +81,9 @@ def main() -> None:
         command = commands.add_parser(name, help=description)
         if name == "webcam":
             command.add_argument("--camera", type=nonnegative_integer, default=0)
+            command.add_argument("--url", help="Network camera instead of --camera: phone IP-camera app "
+                                 "(http://PHONE-IP:8080/video) or CCTV/DVR RTSP (rtsp://user:pass@ip:554/...). "
+                                 "Uses --low-latency automatically")
             command.add_argument("--camera-backend", choices=("auto", "dshow", "msmf"), default="auto",
                                  help="Windows capture backend; auto tries DirectShow then Media Foundation")
             command.add_argument("--camera-exposure", type=finite_float, help="Optional driver-specific exposure; original value restored on exit")
@@ -116,6 +119,11 @@ def main() -> None:
         command.add_argument("--output-dir", type=Path, default=Path("outputs"))
         if name in {"assess", "video", "webcam"}:
             command.add_argument("--rules", type=Path, help="Optional YAML association-rule overrides")
+            command.add_argument("--auto-visibility", action="store_true",
+                                 help="Use a pretrained pose model to decide head/torso visibility automatically, "
+                                      "so visible missing helmets/vests become potential violations")
+            command.add_argument("--pose-weights", default="yolo11n-pose.pt",
+                                 help="YOLO pose weights for --auto-visibility (downloaded to models/ if absent)")
         if name == "assess":
             command.add_argument("--visibility", type=Path, help="Optional human-reviewed visibility-template JSON")
         if name in {"video", "webcam"}:
@@ -140,6 +148,14 @@ def main() -> None:
         return
     if args.command != "webcam" and not args.source.is_file():
         parser.error(f"source {'video' if args.command == 'video' else 'image'} does not exist: {args.source}")
+    pose_weights = args.pose_weights if getattr(args, "auto_visibility", False) else None
+    if args.command == "webcam" and args.url:
+        from ppe_compliance.video_pipeline import is_stream_url
+        if not is_stream_url(args.url):
+            parser.error("--url must start with rtsp://, http://, https://, rtmp://, udp:// or tcp://")
+        if args.camera_backend != "auto" or args.camera_exposure is not None or args.camera_brightness is not None:
+            parser.error("Camera backend/exposure/brightness options apply to local cameras, not --url streams")
+        args.low_latency = True
     if args.command in {"video", "webcam"}:
         low_latency = args.command == "webcam" and args.low_latency
         sampled_review = args.command == 'video' and args.live_preview
@@ -157,7 +173,11 @@ def main() -> None:
             from ppe_compliance.video_pipeline import process_video
 
             source = args.camera if args.command == "webcam" else args.source
-            print(f"Processing {source}; Ctrl+C stops cleanly.", flush=True)
+            if getattr(args, "url", None):
+                from ppe_compliance.video_pipeline import redact_url
+                print(f"Processing stream {redact_url(args.url)}; Ctrl+C stops cleanly.", flush=True)
+            else:
+                print(f"Processing {source}; Ctrl+C stops cleanly.", flush=True)
             if args.command == 'video' and args.preview:
                 print('Processing preview follows inference speed. For source-paced finished playback, use --play instead.', flush=True)
 
@@ -170,20 +190,21 @@ def main() -> None:
                 summary = review_recorded_video(source,args.weights,args.confidence,args.image_size,args.device,
                     args.output_dir,processing_height=args.processing_height or 540,max_frames=args.max_frames,
                     rules=load_rules(args.rules),tracking=args.track,detail=args.detail,show_scores=not args.hide_scores,
-                    analysis_fps=args.analysis_fps,
+                    analysis_fps=args.analysis_fps,pose_weights=pose_weights,
                     on_progress=lambda shown,analyzed: print(f'Source frames played: {shown}; AI samples: {analyzed}',flush=True))
             elif low_latency:
                 from ppe_compliance.live_pipeline import process_live
                 from ppe_compliance.video_pipeline import local_camera_context
 
-                summary = process_live(camera=source,weights=args.weights,confidence=args.confidence,
+                stream_url = getattr(args, "url", None)
+                summary = process_live(camera=stream_url or source,weights=args.weights,confidence=args.confidence,
                     image_size=args.image_size,device=args.device,output_dir=args.output_dir,
                     rules=load_rules(args.rules),preview=args.preview,max_frames=args.max_frames,
                     duration=args.duration,record=args.record,output_fps=args.output_fps or 10.,
                     stale_after=args.stale_after,on_progress=progress,
                     tracking=args.track,view=args.view,focus=args.focus,preview_width=args.preview_width,
-                    preview_fps=args.preview_fps,
-                    capture_context_factory=lambda: local_camera_context(source,args.camera_backend,
+                    preview_fps=args.preview_fps,pose_weights=pose_weights,
+                    capture_context_factory=None if stream_url else lambda: local_camera_context(source,args.camera_backend,
                         args.camera_exposure,args.camera_brightness,args.capture_width,args.capture_height,args.capture_fps))
             else:
                 summary = process_video(source, args.weights, args.confidence, args.image_size,
@@ -196,7 +217,8 @@ def main() -> None:
                                         export_profile=args.export_profile if args.command == 'video' else 'standard',
                                         processing_height=args.processing_height if args.command == 'video' else None,
                                         detail=args.detail if args.command=='video' else False,
-                                        show_scores=not args.hide_scores if args.command=='video' else True)
+                                        show_scores=not args.hide_scores if args.command=='video' else True,
+                                        pose_weights=pose_weights)
             if args.command == 'video' and args.play:
                 from ppe_compliance.playback import play_recorded_output
                 print(f"Saved {summary['run_directory']}; opening finished playback at {summary['output_fps']:.2f} FPS.", flush=True)
@@ -230,7 +252,7 @@ def main() -> None:
             rules = load_rules(args.rules)
             visibility = json.loads(args.visibility.read_text(encoding="utf-8")) if args.visibility else None
         result, report = detect_image(
-            args.source, args.weights, args.confidence, args.image_size, args.device
+            args.source, args.weights, args.confidence, args.image_size, args.device, pose_weights
         )
         if args.command == "assess":
             source_sha256 = hashlib.sha256(args.source.read_bytes()).hexdigest()

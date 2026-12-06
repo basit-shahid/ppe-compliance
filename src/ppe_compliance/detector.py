@@ -60,10 +60,27 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_pose_weights(value):
+    """Prefer a local copy under models/; otherwise let Ultralytics download it there."""
+    path = Path(value)
+    if path.is_file() or path.parent != Path("."):
+        return str(path)
+    local = Path("models") / path.name
+    if local.is_file():
+        return str(local)
+    try:
+        from ultralytics.utils.downloads import attempt_download_asset
+
+        local.parent.mkdir(parents=True, exist_ok=True)
+        return str(attempt_download_asset(str(local)))
+    except Exception:  # offline or unknown asset: fall back to Ultralytics' own resolution
+        return str(path)
+
+
 class FrameDetector:
     """Load a model once and reuse it across image/video frames."""
 
-    def __init__(self, weights, confidence=0.25, image_size=640, device="cpu"):
+    def __init__(self, weights, confidence=0.25, image_size=640, device="cpu", pose_weights=None):
         validate_inference_options(confidence, image_size)
         from ultralytics import YOLO
 
@@ -74,6 +91,14 @@ class FrameDetector:
         self.device = device
         self.model_classes = dict(self.model.names)
         self.weights_sha256 = file_sha256(Path(weights)) if Path(weights).is_file() else None
+        # Optional second model: pretrained COCO keypoints for automatic visibility.
+        self.pose = None
+        self.pose_weights = None
+        if pose_weights:
+            from ppe_compliance.pose import PoseEstimator
+
+            self.pose = PoseEstimator(resolve_pose_weights(pose_weights), .25, image_size, device)
+            self.pose_weights = self.pose.weights
 
     def detect(self, frame, source):
         try:
@@ -94,7 +119,7 @@ class FrameDetector:
         if validation['rejected_count']:
             # Keep result.save()/plot() aligned with the accepted detection report.
             result = result[[item['model_detection_index'] for item in detections]]
-        return result, {"source": str(source), "weights": self.weights,
+        report = {"source": str(source), "weights": self.weights,
                         "weights_sha256": self.weights_sha256,
                         "image_width": int(frame.shape[1]), "image_height": int(frame.shape[0]),
                         "image_size": self.image_size, "model_classes": self.model_classes,
@@ -102,6 +127,10 @@ class FrameDetector:
                         "detections": detections,
                         "detection_validation": validation,
                         "note": "Object detections only. Use ppe assess with PPE-trained weights for worker-level evidence; this output contains no compliance decision."}
+        if getattr(self, "pose", None) is not None:
+            report["poses"] = self.pose.estimate(frame)
+            report["pose_weights"] = self.pose_weights
+        return result, report
 
 
 def detect_image(
@@ -110,6 +139,7 @@ def detect_image(
     confidence: float = 0.25,
     image_size: int = 640,
     device: str = "cpu",
+    pose_weights: str | None = None,
 ) -> tuple[object, dict]:
     """Return an annotated-result object and JSON-compatible detections.
 
@@ -121,5 +151,5 @@ def detect_image(
     frame = cv2.imread(str(source))
     if frame is None:
         raise ValueError(f"Cannot decode image: {source}")
-    detector = FrameDetector(weights, confidence, image_size, device)
+    detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
     return detector.detect(frame, str(source.resolve()))

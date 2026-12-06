@@ -95,7 +95,7 @@ class BrowserPreview:
 def start_browser_preview(root, python, *, kind, source, profile='Balanced', confidence=.25,
                           device='cpu', backend='auto', width=1280, height=720, fps=30,
                           record=False, processing_height=540, max_frames=0,
-                          detail=False, show_scores=True):
+                          detail=False, show_scores=True, pose_weights=None):
     from ppe_compliance.interface import PROFILES
     if kind not in {'camera','video'}:
         raise ValueError('Preview source must be camera or video')
@@ -108,6 +108,8 @@ def start_browser_preview(root, python, *, kind, source, profile='Balanced', con
         backend=backend,width=width,height=height,fps=fps,record=record,
         processing_height=processing_height or 540,max_frames=max_frames,
         detail=detail,show_scores=show_scores)
+    if pose_weights:
+        config['pose_weights'] = str(pose_weights)
     (folder/'config.json').write_text(json.dumps(config),encoding='utf-8')
     (folder/'heartbeat').touch()
     write_status(folder,status='starting',message='Opening the source and loading the model…')
@@ -148,7 +150,7 @@ def run_worker(folder):
     common = dict(weights=config['weights'],confidence=config['confidence'],image_size=config['image_size'],
         device=config['device'],output_dir=Path(config['output_dir']),preview=False,
         tracking=True,max_frames=config['max_frames'] or None,on_preview=publish,
-        stop_requested=stopped,shutdown_timeout=3.)
+        stop_requested=stopped,shutdown_timeout=3.,pose_weights=config.get('pose_weights'))
     try:
         if stopped():
             write_status(folder,status='stopped',message='Preview cancelled before startup.')
@@ -168,6 +170,22 @@ def run_worker(folder):
     except Exception as error:
         write_status(folder,status='failed',message=str(error),finished_at=datetime.now(timezone.utc).isoformat())
         raise
+
+
+def render_violation_gallery(summary):
+    import streamlit as st
+
+    run = Path(summary["run_directory"])
+    snapshots = sorted((run/'violations').glob('*.jpg'))
+    if snapshots:
+        with st.expander(f'Violation log · {len(snapshots)} confirmed violation snapshot(s)', expanded=True):
+            st.caption('Saved when a tracked worker is confirmed as missing visible PPE over repeated frames. '
+                       'Event details are in events.jsonl.')
+            columns = st.columns(3)
+            for index, path in enumerate(snapshots[:12]):
+                columns[index % 3].image(str(path), caption=path.stem, width='stretch')
+    elif summary.get('automatic_visibility') and summary.get('confirmed_violation_events') == 0:
+        st.caption('No confirmed violations in this run.')
 
 
 def render_browser_preview(job):
@@ -207,6 +225,8 @@ def render_browser_preview(job):
             if summary:
                 st.caption(f"Source frames: {summary.get('source_frames_played',summary.get('captured_frames',0))} · AI samples: {summary.get('processed_frames',0)} · Stop reason: {summary.get('stop_reason','—')}")
                 st.caption(f"Saved evidence: {summary.get('run_directory','outputs/')}")
+                if job.kind == 'video' and not active and status in {'completed', 'stopped'}:
+                    render_violation_gallery(summary)
             if status=='failed':
                 with st.expander('Preview diagnostic log',expanded=False):
                     st.code(job.log_tail(),language='text')

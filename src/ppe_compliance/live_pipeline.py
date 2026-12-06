@@ -108,7 +108,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                  max_frames=None, duration=None, record=False, output_fps=10.,
                  stale_after=.5, capture_context_factory=None, on_progress=None,
                  shutdown_timeout=30., tracking=False, view="dashboard", focus="live",
-                 preview_width=1280, preview_fps=60., on_preview=None, stop_requested=None):
+                 preview_width=1280, preview_fps=60., on_preview=None, stop_requested=None,
+                 pose_weights=None):
     """Run low-latency webcam processing. Capture and inference each own their I/O.
 
     Recording is opt-in and contains analyzed frames only, not the smooth pane.
@@ -117,7 +118,12 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
     """
     import cv2
 
-    if type(camera) is not int or camera < 0:
+    from ppe_compliance.video_pipeline import (
+        is_confirmed_violation, is_stream_url, redact_url, save_violation_snapshot, snapshot_due,
+    )
+
+    stream = is_stream_url(camera)
+    if not stream and (type(camera) is not int or camera < 0):
         raise ValueError("Camera index must be nonnegative")
     if any(value is not None and not callable(value) for value in (on_preview, stop_requested)):
         raise ValueError('Preview and stop hooks must be callable')
@@ -156,11 +162,17 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
 
     def acquire():
         try:
-            context = capture_context_factory or (lambda: default_camera(camera))
+            if capture_context_factory:
+                context = capture_context_factory
+            elif stream:
+                from ppe_compliance.video_pipeline import stream_camera_context
+                context = lambda: stream_camera_context(camera)
+            else:
+                context = lambda: default_camera(camera)
             with context() as (capture, info):
                 state["camera"] = info
                 if not capture.isOpened():
-                    raise RuntimeError(f"Cannot open camera {camera}")
+                    raise RuntimeError(f"Cannot open camera {redact_url(camera) if stream else camera}")
                 resolution = None
                 while not stop.is_set():
                     ok, image = capture.read()
@@ -199,7 +211,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             if stop.is_set():
                 return
             load_started = perf_counter()
-            detector = FrameDetector(weights, confidence, image_size, device)
+            detector = FrameDetector(weights, confidence, image_size, device, pose_weights)
             state["model_load_seconds"] = perf_counter()-load_started
             state["weights_sha256"] = detector.weights_sha256
             if not {"person","helmet","vest"} <= {name.casefold() for name in detector.model_classes.values()}:
@@ -218,7 +230,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                 # Protect capture/preview pixels from downstream model mutation.
                 image = packet.frame.copy()
                 prediction_started = perf_counter()
-                _, raw = detector.detect(image, f"camera:{camera}#capture={packet.sequence}")
+                _, raw = detector.detect(image, f"{'stream:'+redact_url(camera) if stream else 'camera:'+str(camera)}#capture={packet.sequence}")
                 if stop.is_set():
                     break
                 assessment = assess_detections(raw, hashlib.sha256(packet.frame.tobytes()).hexdigest(), rules)
@@ -236,6 +248,10 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                     break
                 if event_log:
                     for event in assessment.get("status_events",[]):
+                        if (is_confirmed_violation(event)
+                                and snapshot_due(state.setdefault("snapshot_memo", {}), event)):
+                            event["snapshot"] = save_violation_snapshot(run_dir, event, annotated, packet.sequence)
+                            state["violation_snapshots"] = state.get("violation_snapshots", 0) + (event["snapshot"] is not None)
                         event_log.write(json.dumps(event)+"\n")
                         state["status_events_written"] += 1
                     event_log.flush()
@@ -423,13 +439,15 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             packages[name] = None
     summary = {"schema_version":1,"mode":"latest-frame", "status":"failed" if error else "stopped",
         "stop_reason":"shutdown_timeout" if unfinished else reason,"error":error,"run_directory":str(run_dir),
-        "source":f"camera:{camera}","image_size":image_size,"device":device,"confidence_threshold":confidence,
+        "source":f"stream:{redact_url(camera)}" if stream else f"camera:{camera}","image_size":image_size,"device":device,"confidence_threshold":confidence,
         "source_resolution":state["source_resolution"],"platform":platform.platform(),
         "python":platform.python_version(),"packages":packages,
         "weights":str(weights),"weights_sha256":state["weights_sha256"],"camera":state["camera"],
         "tracking_enabled":tracking,"tracking":tracker.summary() if tracker else None,
         "tracking_skipped_stale_results":state["tracking_skipped_stale_results"],
         "status_events_written":state["status_events_written"],
+        "violation_snapshots":state.get("violation_snapshots",0),
+        "automatic_visibility":bool(pose_weights),
         "preview_layout":view,"preview_width":preview_width,"final_focus":focus,
         "preview_fps_limit":preview_fps,
         "recording_enabled":record,"recorded_frames":state["recorded"],"recording_playback_fps":output_fps if record else None,
@@ -451,7 +469,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             "mean_after_first":(state["latency_sum"]-state["first_latency"])/(count-1) if count>1 else None},
         "application_queue_wait_mean_seconds":state["queue_sum"]/count if count else None,
         "worker_observations":state["worker_observations"],
-        "note":"Live pane has no AI boxes. Analyzed view uses its exact source frame; current decisions hide after the age limit. Age starts at application read, not sensor exposure; driver/network buffering is unmeasured. Frame skipping is intentional. Recording contains analyzed frames only. Optional track IDs are geometric session labels, not verified identities. Uncertainty is never held green; no automatic missing-PPE violations."}
+        "note":"Live pane has no AI boxes. Analyzed view uses its exact source frame; current decisions hide after the age limit. Age starts at application read, not sensor exposure; driver/network buffering is unmeasured. Frame skipping is intentional. Recording contains analyzed frames only. Optional track IDs are geometric session labels, not verified identities. Uncertainty is never held green. Automatic missing-PPE violations need pose-based visibility and are saved under violations/ when tracking is on."}
     (run_dir/"summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     if error:
         raise RuntimeError(f"{error}; results: {run_dir}")

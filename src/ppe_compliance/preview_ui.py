@@ -110,6 +110,9 @@ class DashboardRenderer:
             person, helmet, vest = worker_scores(worker)
             text(worker['worker_id'] + (f'  {person}' if scores else ''), 992, y, 14, TEXT, True, limit=103)
             status = {'PPE detected': 'PPE detected', 'review required': 'Review', 'potential violation': 'Check'}[worker['status']]
+            if worker['status'] == 'potential violation' and any(
+                    worker[name].get('region_visible_source') == 'pose keypoints' for name in ('helmet', 'vest')):
+                status = 'VIOLATION'
             text(status, 1100, y, 14, color, True, 150)
             text(f"Helmet: {worker['helmet']['state']}" + (f'  {helmet}' if scores else ''), 992, y+23, 13, MUTED, limit=262)
             text(f"Vest: {worker['vest']['state']}" + (f'  {vest}' if scores else ''), 992, y+43, 13, MUTED, limit=262)

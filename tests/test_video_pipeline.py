@@ -18,6 +18,7 @@ from ppe_compliance.cli import main
 from ppe_compliance.detector import FrameDetector
 from ppe_compliance.video_pipeline import process_video
 from test_assessment import PERSON, HELMET, VEST, report
+from test_pose import pose
 
 
 class FakeDetector:
@@ -249,6 +250,19 @@ class VideoTests(unittest.TestCase):
         result = self.run_video(max_frames=2, output_fps=6)
         self.assertEqual(result["output_fps"], 6)
         self.assertAlmostEqual(self.rows(result)[1]["source_time_seconds"], 1/12)
+
+    def test_untracked_pose_video_confirms_violations_without_exporting_tracking_ids(self):
+        raw = report([PERSON, VEST])
+        raw["poses"] = [pose()]
+        with patch.object(self.detector, "detect", return_value=(None, raw)):
+            result = self.run_video(pose_weights="pose.pt")
+        workers = [row["assessment"]["workers"][0] for row in self.rows(result)]
+        self.assertEqual([w["status"] for w in workers],
+                         ["review required"] * 3 + ["potential violation"] * 2)
+        self.assertEqual({w["worker_id"] for w in workers}, {"W1"})
+        self.assertTrue(all("track_id" not in w for w in workers))
+        self.assertEqual(result["confirmed_violation_events"], 1)
+        self.assertFalse((Path(result["run_directory"])/"events.jsonl").exists())
 
     def test_tracking_saves_only_transition_events_and_stable_ids(self):
         result=self.run_video(tracking=True)

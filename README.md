@@ -16,6 +16,40 @@ matches and model detections do not establish wearing state or workplace safety.
 
 ![PPE Vision inspection workspace](docs/assets/ppe-vision-workspace.png)
 
+## New: automatic violation detection (Phase 8)
+
+Previously a worker without a helmet was always shown as **review required**,
+because absence could only be confirmed by a manually filled visibility file.
+Phase 8 adds **pose-aware visibility**: a pretrained YOLO11n-pose model checks
+whether each worker's head and torso are actually visible. A visible head with no
+helmet (or visible torso with no vest) becomes a **potential violation — NO HELMET /
+NO VEST**; hidden regions still go to review. Violations are confirmed over repeated
+frames, logged in `events.jsonl` and saved as snapshots under `violations/`.
+
+```bash
+ppe assess --source photo.jpg --auto-visibility
+ppe video --source clip.mp4 --track --auto-visibility
+```
+
+The web app enables this by default (sidebar toggle **Automatic violation
+detection**). The CLI keeps the original behaviour unless `--auto-visibility` is
+given. Details, rules and the before/after experiment:
+[docs/pose-aware-compliance.md](docs/pose-aware-compliance.md).
+
+## New: testing on local (Pakistani) site conditions
+
+- `ppe webcam --url ...` runs live on a **phone camera** (IP Webcam / DroidCam) or
+  **site CCTV/DVR** over RTSP; passwords are masked in all logs.
+- `scripts/site_conditions_benchmark.py` measures accuracy under simulated
+  low-cost CCTV, WhatsApp compression, dust, harsh sun, low light, motion blur and
+  night CCTV.
+- `scripts/field_test.py` runs the system on your own site photos/videos, gives a
+  labelling sheet, and scores accuracy per condition.
+- The tracker adapts to slow laptops and laggy streams so one worker does not
+  raise repeated alarms.
+
+Guide: [docs/local-site-testing.md](docs/local-site-testing.md).
+
 ## What works
 
 - Detect `person`, `helmet` and `vest` using selected PPE weights.
@@ -311,6 +345,7 @@ laptop setup-verification command.
 | 5 | Recorded video, speed measurement and webcam integration | Baseline checked; short CPU/camera measurements recorded |
 | 6 | Streamlit image/video interface and native camera monitor | Implemented and checked |
 | 7 | Independent evaluation, report and presentation | Runner and submission outline ready; independent data pending |
+| 8 | Pose-aware automatic violations, violation snapshots, cross-dataset tooling | Implemented and tested; see [pose-aware compliance](docs/pose-aware-compliance.md) |
 
 Assessment statuses: **PPE detected**, **potential violation**, **review required**.
 Missing detections alone do not prove missing equipment. Session tracking and a native

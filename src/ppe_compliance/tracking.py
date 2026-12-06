@@ -14,6 +14,7 @@ from ppe_compliance.association import iou
 
 REVIEW = "review required"
 PPE = "PPE detected"
+VIOLATION = "potential violation"
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,19 @@ class WorkerTracker:
         self.event_count = 0
         self.status_change_count = 0
         self.history = deque(maxlen=12)
+        # Typical time between analyses (moving average). Slow laptops and
+        # laggy phone/CCTV streams analyse less often than the fixed limits
+        # assume; without this the same worker would get a new ID (and a new
+        # alarm) after every hiccup.
+        self.typical_interval = None
+
+    def time_limits(self):
+        """(evidence gap, ID lifetime) in seconds, never shorter than the rules."""
+        gap, ttl = self.rules.max_observation_gap_seconds, self.rules.track_ttl_seconds
+        if self.typical_interval is not None:
+            gap = max(gap, min(3*self.typical_interval, 6.))
+            ttl = max(ttl, gap, min(6*self.typical_interval, 12.))
+        return gap, ttl
 
     def _event(self, events, kind, track, at, previous=None, reason=None):
         self.event_count += 1
@@ -77,15 +91,19 @@ class WorkerTracker:
     def update(self, assessment, at):
         if isinstance(at,bool) or not math.isfinite(at) or (self.last_update is not None and at < self.last_update):
             raise ValueError("Tracking timestamps must be finite and nondecreasing")
-        self.last_update = at
+        previous_update, self.last_update = self.last_update, at
+        max_gap, ttl = self.time_limits()
+        if previous_update is not None and at > previous_update:
+            interval = min(at-previous_update, 2.)
+            self.typical_interval = interval if self.typical_interval is None else .8*self.typical_interval+.2*interval
         result = deepcopy(assessment)
         workers = result["workers"]
         events = []
         for identifier,track in list(self.tracks.items()):
             gap = at-track.last_seen
-            if gap > self.rules.max_observation_gap_seconds:
+            if gap > max_gap:
                 self._reset(track,events,at,"PPE evidence expired")
-            if gap > self.rules.track_ttl_seconds:
+            if gap > ttl:
                 self._event(events,"track_lost",track,at,reason="Worker no longer observed; ID retired")
                 del self.tracks[identifier]
         candidates = {}
@@ -136,20 +154,27 @@ class WorkerTracker:
                 track.observations += 1
             confirmed = (track.observations >= self.rules.confirmation_observations and
                          at-track.candidate_since >= self.rules.confirmation_seconds)
+            # A brief interruption hides the badge but does not end the
+            # confirmed episode. Only a confirmed change or reset ends it.
             if confirmed and track.confirmed != instant:
                 previous = track.confirmed
                 track.confirmed = instant
                 self._event(events,"status_changed",track,at,previous,"Consistent current observations")
             # Unknown evidence is never displayed as green, even during debounce.
-            display = instant if instant != PPE else (PPE if confirmed else REVIEW)
+            # A violation alarm also needs repeated evidence, so a single noisy
+            # frame never raises it; meanwhile the worker is shown as review.
+            display = instant if instant == REVIEW or confirmed else REVIEW
             if display == REVIEW and instant == PPE:
                 worker["reasons"].insert(0,"Confirming repeated PPE evidence before showing green")
+            elif display == REVIEW and instant == VIOLATION:
+                worker["reasons"].insert(0,"Confirming repeated missing-PPE evidence before raising a violation")
             worker["frame_worker_id"] = worker["worker_id"]
             worker["worker_id"] = worker["track_id"] = identifier
             worker["instant_status"] = worker["status"]
             worker["status"] = display
-            worker["display_label"] = ("Checking PPE"
-                                       if instant == PPE and display != PPE else display)
+            worker["display_label"] = ("Checking PPE" if instant == PPE and display != PPE else
+                                       "Confirming violation" if instant == VIOLATION and display != VIOLATION
+                                       else display)
             worker["tracking"] = {"identity_ambiguous":index in ambiguous,"confirmed_status":track.confirmed,
                                    "candidate_status":instant,"candidate_observations":track.observations,
                                    "candidate_seconds":round(at-track.candidate_since,6)}
@@ -162,6 +187,8 @@ class WorkerTracker:
         return result
 
     def summary(self):
-        return {"tracks_created":self.next_id-1,"active_tracks":len(self.tracks),
+        gap, ttl = self.time_limits()
+        return {"tracks_created":self.next_id-1,
+                "effective_evidence_gap_seconds":round(gap,3),"effective_track_ttl_seconds":round(ttl,3),"active_tracks":len(self.tracks),
                 "events":self.event_count,"confirmed_status_changes":self.status_change_count,
                 "rules":asdict(self.rules)}

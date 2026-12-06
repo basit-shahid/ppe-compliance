@@ -34,6 +34,10 @@
   clearer preview and HD capture options.
 - [Phase 6 interface and quality](phase-6.md): upload/review/export, camera controls and compact overlays.
 - [Recorded live review](recorded-live-review.md): original-motion video with separately timestamped selected-frame AI, startup caching and coverage limits.
+- [Local site testing](local-site-testing.md): phone/CCTV streams, simulated Pakistani
+  site conditions benchmark and field test on your own photos/videos.
+- [Phase 8 pose-aware compliance](pose-aware-compliance.md): automatic head/torso visibility,
+  real violations, violation snapshots, before/after experiment and cross-dataset script.
 - [Phase 7 evaluation and submission](phase-7.md): frozen manifest runner, final metrics and rehearsal.
 - [Submission slides](submission-slides.md): presentation outline with pending evidence clearly marked.
 - [Experiment log](experiments.csv) and [baseline evidence](experiments/baseline-001/).

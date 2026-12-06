@@ -70,13 +70,14 @@ def project_guide(root):
     st.dataframe([
         {'Outcome': 'PPE detected', 'Meaning': 'Both required items plausibly match, with no quality or visibility warning.'},
         {'Outcome': 'review required', 'Meaning': 'Missing, small, ambiguous, low-confidence or occluded evidence needs a reviewer.'},
-        {'Outcome': 'potential violation', 'Meaning': 'An item is unconfirmed in a human-reviewed visible region. Available through CLI visibility input.'},
+        {'Outcome': 'potential violation', 'Meaning': 'The pose model sees the head (or torso) but no helmet (or vest) is found there; or a reviewer marked the region visible. Shown as VIOLATION / NO HELMET.'},
     ], hide_index=True, width='stretch')
     st.info('The detector finds objects. Geometry assigns plausible ownership. Rules explain uncertainty. None of these proves wearing state or overall workplace safety.')
     with st.expander('Know the code before presenting', expanded=True):
         st.markdown('''1. `detector.py → FrameDetector.detect`: model prediction, valid boxes and scores.
 2. `association.py → associate_ppe`: head/torso geometry and one-worker ownership.
-3. `compliance.py → assess_detections`: conservative statuses and explanations.
+3. `pose.py → pose_evidence`: keypoints decide head/torso visibility; rescue crouching helmets; spot helmets held in hand.
+3b. `compliance.py → assess_detections`: statuses and explanations (pose-confirmed absence → violation).
 4. `tracking.py → WorkerTracker.update`: session IDs, expiry and confirmation.
 5. `video_pipeline.py → process_video`: every-frame exports and measured throughput.
 6. `live_pipeline.py` / `recorded_preview.py`: separate source playback and sampled AI.

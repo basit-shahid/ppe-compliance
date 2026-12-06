@@ -80,6 +80,12 @@ def _candidate_score(person, equipment, kind, rules, image_height=None, scale=1.
     return .8*coverage + .2*horizontal
 
 
+def equipment_meets_limits(equipment, rules, scale):
+    x1, y1, x2, y2 = equipment["bbox_xyxy"]
+    return (equipment["confidence"] >= rules.min_confidence and
+            min(x2-x1, y2-y1)*scale >= rules.min_equipment_size)
+
+
 def associate_ppe(detections, image_width, image_height, image_size=640, rules=None):
     """Return candidate worker records, unmatched equipment, and all detected IDs."""
     rules = rules or AssociationRules()
@@ -128,15 +134,13 @@ def associate_ppe(detections, image_width, image_height, image_size=640, rules=N
                 candidates.append((score, index))
         candidates.sort(key=lambda pair: (-pair[0], pair[1]))
         reason = None
-        box = equipment["bbox_xyxy"]
-        weak = equipment["confidence"] < rules.min_confidence or min(box[2]-box[0], box[3]-box[1])*scale < rules.min_equipment_size
         if not candidates:
             reason = "no plausible head/torso region"
         elif len(candidates) > 1 and candidates[0][0]-candidates[1][0] <= rules.ownership_margin:
             reason = "ambiguous ownership"
             ambiguous.update((index, kind) for score, index in candidates
                              if candidates[0][0]-score <= rules.ownership_margin)
-        elif weak:
+        elif not equipment_meets_limits(equipment, rules, scale):
             reason = "low-confidence or small equipment"
             uncertain.add((candidates[0][1], kind))
         else:
