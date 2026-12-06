@@ -14,7 +14,8 @@ matches and model detections do not establish wearing state or workplace safety.
 [Project report (PDF)](docs/PPE_Project_Comprehensive_Report.pdf) ·
 [Presentation slides (PDF)](docs/PPE_Presentation.pdf) ·
 [Pipeline](docs/pipeline.md) · [Code & viva guide](docs/code-walkthrough.md) ·
-[Demo checklist](docs/presentation-guide.md) · [Final audit](docs/final-audit.md)
+[Demo checklist](docs/presentation-guide.md) · [Final audit](docs/final-audit.md) ·
+[Testing guide](docs/testing-guide.md)
 
 ![PPE Vision inspection workspace](docs/assets/ppe-vision-workspace.png)
 
