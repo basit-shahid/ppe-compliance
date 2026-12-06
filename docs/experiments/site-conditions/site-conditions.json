@@ -1,0 +1,1172 @@
+{
+  "weights": "runs/train/baseline-002-cpu/weights/best.pt",
+  "image_size": 640,
+  "seed": 42,
+  "results": {
+    "clean": {
+      "description": "Original validation images",
+      "detector": {
+        "precision": 0.9469,
+        "recall": 0.8283,
+        "mAP50": 0.887,
+        "mAP50_95": 0.6824,
+        "per_class": {
+          "person": {
+            "precision": 0.9563,
+            "recall": 0.8649,
+            "mAP50": 0.9274,
+            "mAP50_95": 0.7273
+          },
+          "helmet": {
+            "precision": 0.932,
+            "recall": 0.7463,
+            "mAP50": 0.8191,
+            "mAP50_95": 0.6196
+          },
+          "vest": {
+            "precision": 0.9524,
+            "recall": 0.8735,
+            "mAP50": 0.9146,
+            "mAP50_95": 0.7004
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.96,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.02,
+            "present_correctly_ok": 0.9081081081081082,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 96,
+                "ok": 2,
+                "missed": 2
+              },
+              "present": {
+                "ok": 168,
+                "review": 17
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.9382716049382716,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.012345679012345678,
+            "present_correctly_ok": 0.9509803921568627,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 76,
+                "ok": 4,
+                "missed": 1
+              },
+              "present": {
+                "ok": 194,
+                "review": 10
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.85,
+            "violation_precision": 0.9770114942528736,
+            "missing_sent_to_review": 0.11,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.02,
+            "present_correctly_ok": 0.9081081081081082,
+            "present_false_violation": 0.010810810810810811,
+            "raw_counts": {
+              "missing": {
+                "violation": 85,
+                "ok": 2,
+                "review": 11,
+                "missed": 2
+              },
+              "present": {
+                "ok": 168,
+                "review": 15,
+                "violation": 2
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.7654320987654321,
+            "violation_precision": 0.96875,
+            "missing_sent_to_review": 0.1728395061728395,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.012345679012345678,
+            "present_correctly_ok": 0.9509803921568627,
+            "present_false_violation": 0.00980392156862745,
+            "raw_counts": {
+              "missing": {
+                "violation": 62,
+                "review": 14,
+                "ok": 4,
+                "missed": 1
+              },
+              "present": {
+                "ok": 194,
+                "review": 8,
+                "violation": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "low_cost_cctv": {
+      "description": "360p DVR channel, JPEG q35, sensor noise, upscaled back",
+      "detector": {
+        "precision": 0.9369,
+        "recall": 0.7755,
+        "mAP50": 0.8446,
+        "mAP50_95": 0.6163,
+        "per_class": {
+          "person": {
+            "precision": 0.9354,
+            "recall": 0.8124,
+            "mAP50": 0.8924,
+            "mAP50_95": 0.6608
+          },
+          "helmet": {
+            "precision": 0.9252,
+            "recall": 0.6735,
+            "mAP50": 0.7443,
+            "mAP50_95": 0.5278
+          },
+          "vest": {
+            "precision": 0.9501,
+            "recall": 0.8407,
+            "mAP50": 0.8971,
+            "mAP50_95": 0.6602
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.9,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.08,
+            "present_correctly_ok": 0.8432432432432433,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 90,
+                "ok": 2,
+                "missed": 8
+              },
+              "present": {
+                "ok": 156,
+                "review": 28,
+                "missed": 1
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.8888888888888888,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.08641975308641975,
+            "present_correctly_ok": 0.9264705882352942,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 72,
+                "missed": 7,
+                "ok": 2
+              },
+              "present": {
+                "ok": 189,
+                "review": 14,
+                "missed": 1
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.79,
+            "violation_precision": 0.9186046511627907,
+            "missing_sent_to_review": 0.11,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.08,
+            "present_correctly_ok": 0.8432432432432433,
+            "present_false_violation": 0.03783783783783784,
+            "raw_counts": {
+              "missing": {
+                "violation": 79,
+                "ok": 2,
+                "review": 11,
+                "missed": 8
+              },
+              "present": {
+                "ok": 156,
+                "review": 21,
+                "missed": 1,
+                "violation": 7
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.7407407407407407,
+            "violation_precision": 0.9523809523809523,
+            "missing_sent_to_review": 0.14814814814814814,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.08641975308641975,
+            "present_correctly_ok": 0.9264705882352942,
+            "present_false_violation": 0.014705882352941176,
+            "raw_counts": {
+              "missing": {
+                "violation": 60,
+                "review": 12,
+                "missed": 7,
+                "ok": 2
+              },
+              "present": {
+                "ok": 189,
+                "review": 11,
+                "missed": 1,
+                "violation": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "whatsapp_forward": {
+      "description": "900 px phone photo, compressed twice (q45, q40)",
+      "detector": {
+        "precision": 0.9424,
+        "recall": 0.821,
+        "mAP50": 0.8829,
+        "mAP50_95": 0.6783,
+        "per_class": {
+          "person": {
+            "precision": 0.9494,
+            "recall": 0.8589,
+            "mAP50": 0.9252,
+            "mAP50_95": 0.7299
+          },
+          "helmet": {
+            "precision": 0.9359,
+            "recall": 0.7453,
+            "mAP50": 0.8133,
+            "mAP50_95": 0.6097
+          },
+          "vest": {
+            "precision": 0.9419,
+            "recall": 0.859,
+            "mAP50": 0.9103,
+            "mAP50_95": 0.6953
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.96,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.02,
+            "present_correctly_ok": 0.918918918918919,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 96,
+                "ok": 2,
+                "missed": 2
+              },
+              "present": {
+                "ok": 170,
+                "review": 15
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.9382716049382716,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.012345679012345678,
+            "present_correctly_ok": 0.9607843137254902,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 76,
+                "ok": 4,
+                "missed": 1
+              },
+              "present": {
+                "ok": 196,
+                "review": 8
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.83,
+            "violation_precision": 0.9651162790697675,
+            "missing_sent_to_review": 0.13,
+            "missing_wrongly_ok": 0.02,
+            "missing_worker_not_detected": 0.02,
+            "present_correctly_ok": 0.918918918918919,
+            "present_false_violation": 0.016216216216216217,
+            "raw_counts": {
+              "missing": {
+                "violation": 83,
+                "ok": 2,
+                "review": 13,
+                "missed": 2
+              },
+              "present": {
+                "ok": 170,
+                "review": 12,
+                "violation": 3
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.7777777777777778,
+            "violation_precision": 0.9692307692307692,
+            "missing_sent_to_review": 0.16049382716049382,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.012345679012345678,
+            "present_correctly_ok": 0.9607843137254902,
+            "present_false_violation": 0.00980392156862745,
+            "raw_counts": {
+              "missing": {
+                "violation": 63,
+                "review": 13,
+                "ok": 4,
+                "missed": 1
+              },
+              "present": {
+                "ok": 196,
+                "review": 6,
+                "violation": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "dust_haze": {
+      "description": "45% dusty tan veil + softening",
+      "detector": {
+        "precision": 0.9439,
+        "recall": 0.7787,
+        "mAP50": 0.8621,
+        "mAP50_95": 0.6541,
+        "per_class": {
+          "person": {
+            "precision": 0.9568,
+            "recall": 0.7837,
+            "mAP50": 0.8862,
+            "mAP50_95": 0.6789
+          },
+          "helmet": {
+            "precision": 0.9201,
+            "recall": 0.7052,
+            "mAP50": 0.7946,
+            "mAP50_95": 0.6055
+          },
+          "vest": {
+            "precision": 0.9549,
+            "recall": 0.8471,
+            "mAP50": 0.9054,
+            "mAP50_95": 0.678
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.88,
+            "missing_wrongly_ok": 0.04,
+            "missing_worker_not_detected": 0.08,
+            "present_correctly_ok": 0.8540540540540541,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 88,
+                "ok": 4,
+                "missed": 8
+              },
+              "present": {
+                "ok": 158,
+                "review": 23,
+                "missed": 4
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.8518518518518519,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.09876543209876543,
+            "present_correctly_ok": 0.9166666666666666,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 69,
+                "ok": 4,
+                "missed": 8
+              },
+              "present": {
+                "ok": 187,
+                "review": 12,
+                "missed": 5
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.74,
+            "violation_precision": 0.9024390243902439,
+            "missing_sent_to_review": 0.14,
+            "missing_wrongly_ok": 0.04,
+            "missing_worker_not_detected": 0.08,
+            "present_correctly_ok": 0.8540540540540541,
+            "present_false_violation": 0.043243243243243246,
+            "raw_counts": {
+              "missing": {
+                "violation": 74,
+                "ok": 4,
+                "review": 14,
+                "missed": 8
+              },
+              "present": {
+                "ok": 158,
+                "review": 15,
+                "missed": 4,
+                "violation": 8
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.6419753086419753,
+            "violation_precision": 0.9454545454545454,
+            "missing_sent_to_review": 0.20987654320987653,
+            "missing_wrongly_ok": 0.04938271604938271,
+            "missing_worker_not_detected": 0.09876543209876543,
+            "present_correctly_ok": 0.9166666666666666,
+            "present_false_violation": 0.014705882352941176,
+            "raw_counts": {
+              "missing": {
+                "violation": 52,
+                "review": 17,
+                "ok": 4,
+                "missed": 8
+              },
+              "present": {
+                "ok": 187,
+                "review": 9,
+                "missed": 5,
+                "violation": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "harsh_sun": {
+      "description": "Overexposed highlights, hard contrast",
+      "detector": {
+        "precision": 0.9214,
+        "recall": 0.7811,
+        "mAP50": 0.8521,
+        "mAP50_95": 0.6353,
+        "per_class": {
+          "person": {
+            "precision": 0.9504,
+            "recall": 0.8368,
+            "mAP50": 0.9172,
+            "mAP50_95": 0.7032
+          },
+          "helmet": {
+            "precision": 0.8847,
+            "recall": 0.6599,
+            "mAP50": 0.7319,
+            "mAP50_95": 0.5224
+          },
+          "vest": {
+            "precision": 0.929,
+            "recall": 0.8466,
+            "mAP50": 0.9073,
+            "mAP50_95": 0.6804
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.9,
+            "missing_wrongly_ok": 0.05,
+            "missing_worker_not_detected": 0.05,
+            "present_correctly_ok": 0.8216216216216217,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 90,
+                "ok": 5,
+                "missed": 5
+              },
+              "present": {
+                "review": 30,
+                "ok": 152,
+                "missed": 3
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.8395061728395061,
+            "missing_wrongly_ok": 0.1111111111111111,
+            "missing_worker_not_detected": 0.04938271604938271,
+            "present_correctly_ok": 0.9509803921568627,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 68,
+                "ok": 9,
+                "missed": 4
+              },
+              "present": {
+                "ok": 194,
+                "missed": 3,
+                "review": 7
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.74,
+            "violation_precision": 0.8314606741573034,
+            "missing_sent_to_review": 0.16,
+            "missing_wrongly_ok": 0.05,
+            "missing_worker_not_detected": 0.05,
+            "present_correctly_ok": 0.8216216216216217,
+            "present_false_violation": 0.08108108108108109,
+            "raw_counts": {
+              "missing": {
+                "violation": 74,
+                "ok": 5,
+                "review": 16,
+                "missed": 5
+              },
+              "present": {
+                "violation": 15,
+                "ok": 152,
+                "review": 15,
+                "missed": 3
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.7283950617283951,
+            "violation_precision": 0.9516129032258065,
+            "missing_sent_to_review": 0.1111111111111111,
+            "missing_wrongly_ok": 0.1111111111111111,
+            "missing_worker_not_detected": 0.04938271604938271,
+            "present_correctly_ok": 0.9509803921568627,
+            "present_false_violation": 0.014705882352941176,
+            "raw_counts": {
+              "missing": {
+                "violation": 59,
+                "ok": 9,
+                "review": 9,
+                "missed": 4
+              },
+              "present": {
+                "ok": 194,
+                "missed": 3,
+                "review": 4,
+                "violation": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "low_light": {
+      "description": "Dark (gamma 2.4) with gain noise",
+      "detector": {
+        "precision": 0.9057,
+        "recall": 0.7893,
+        "mAP50": 0.8597,
+        "mAP50_95": 0.6199,
+        "per_class": {
+          "person": {
+            "precision": 0.9101,
+            "recall": 0.8067,
+            "mAP50": 0.8785,
+            "mAP50_95": 0.6158
+          },
+          "helmet": {
+            "precision": 0.8999,
+            "recall": 0.7007,
+            "mAP50": 0.798,
+            "mAP50_95": 0.5763
+          },
+          "vest": {
+            "precision": 0.907,
+            "recall": 0.8605,
+            "mAP50": 0.9024,
+            "mAP50_95": 0.6677
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.82,
+            "missing_wrongly_ok": 0.01,
+            "missing_worker_not_detected": 0.17,
+            "present_correctly_ok": 0.7891891891891892,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 82,
+                "ok": 1,
+                "missed": 17
+              },
+              "present": {
+                "ok": 146,
+                "review": 36,
+                "missed": 3
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.7530864197530864,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.2222222222222222,
+            "present_correctly_ok": 0.8921568627450981,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 61,
+                "missed": 18,
+                "ok": 2
+              },
+              "present": {
+                "ok": 182,
+                "review": 20,
+                "missed": 2
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.64,
+            "violation_precision": 0.8311688311688312,
+            "missing_sent_to_review": 0.18,
+            "missing_wrongly_ok": 0.01,
+            "missing_worker_not_detected": 0.17,
+            "present_correctly_ok": 0.7891891891891892,
+            "present_false_violation": 0.07027027027027027,
+            "raw_counts": {
+              "missing": {
+                "violation": 64,
+                "ok": 1,
+                "review": 18,
+                "missed": 17
+              },
+              "present": {
+                "ok": 146,
+                "review": 23,
+                "missed": 3,
+                "violation": 13
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.5802469135802469,
+            "violation_precision": 0.8867924528301887,
+            "missing_sent_to_review": 0.1728395061728395,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.2222222222222222,
+            "present_correctly_ok": 0.8921568627450981,
+            "present_false_violation": 0.029411764705882353,
+            "raw_counts": {
+              "missing": {
+                "violation": 47,
+                "review": 14,
+                "missed": 18,
+                "ok": 2
+              },
+              "present": {
+                "ok": 182,
+                "review": 14,
+                "missed": 2,
+                "violation": 6
+              }
+            }
+          }
+        }
+      }
+    },
+    "motion_blur": {
+      "description": "15 px horizontal motion blur",
+      "detector": {
+        "precision": 0.9385,
+        "recall": 0.786,
+        "mAP50": 0.8535,
+        "mAP50_95": 0.6375,
+        "per_class": {
+          "person": {
+            "precision": 0.951,
+            "recall": 0.8076,
+            "mAP50": 0.8813,
+            "mAP50_95": 0.6733
+          },
+          "helmet": {
+            "precision": 0.9336,
+            "recall": 0.7176,
+            "mAP50": 0.79,
+            "mAP50_95": 0.5676
+          },
+          "vest": {
+            "precision": 0.9309,
+            "recall": 0.8327,
+            "mAP50": 0.8892,
+            "mAP50_95": 0.6716
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.92,
+            "missing_wrongly_ok": 0.03,
+            "missing_worker_not_detected": 0.05,
+            "present_correctly_ok": 0.9135135135135135,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 92,
+                "ok": 3,
+                "missed": 5
+              },
+              "present": {
+                "ok": 169,
+                "missed": 2,
+                "review": 14
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.9259259259259259,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.04938271604938271,
+            "present_correctly_ok": 0.9411764705882353,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 75,
+                "missed": 4,
+                "ok": 2
+              },
+              "present": {
+                "ok": 192,
+                "missed": 2,
+                "review": 10
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.84,
+            "violation_precision": 0.9655172413793104,
+            "missing_sent_to_review": 0.08,
+            "missing_wrongly_ok": 0.03,
+            "missing_worker_not_detected": 0.05,
+            "present_correctly_ok": 0.9135135135135135,
+            "present_false_violation": 0.016216216216216217,
+            "raw_counts": {
+              "missing": {
+                "violation": 84,
+                "ok": 3,
+                "review": 8,
+                "missed": 5
+              },
+              "present": {
+                "ok": 169,
+                "missed": 2,
+                "review": 11,
+                "violation": 3
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.7654320987654321,
+            "violation_precision": 0.96875,
+            "missing_sent_to_review": 0.16049382716049382,
+            "missing_wrongly_ok": 0.024691358024691357,
+            "missing_worker_not_detected": 0.04938271604938271,
+            "present_correctly_ok": 0.9411764705882353,
+            "present_false_violation": 0.00980392156862745,
+            "raw_counts": {
+              "missing": {
+                "violation": 62,
+                "review": 13,
+                "missed": 4,
+                "ok": 2
+              },
+              "present": {
+                "ok": 192,
+                "missed": 2,
+                "review": 8,
+                "violation": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "night_cctv": {
+      "description": "Grey, dark, grainy, 360p CCTV",
+      "detector": {
+        "precision": 0.7936,
+        "recall": 0.4346,
+        "mAP50": 0.5536,
+        "mAP50_95": 0.3528,
+        "per_class": {
+          "person": {
+            "precision": 0.6845,
+            "recall": 0.6736,
+            "mAP50": 0.6927,
+            "mAP50_95": 0.4609
+          },
+          "helmet": {
+            "precision": 0.8032,
+            "recall": 0.3844,
+            "mAP50": 0.4924,
+            "mAP50_95": 0.3292
+          },
+          "vest": {
+            "precision": 0.8931,
+            "recall": 0.2457,
+            "mAP50": 0.4755,
+            "mAP50_95": 0.2684
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.53,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.47,
+            "present_correctly_ok": 0.2972972972972973,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 53,
+                "missed": 47
+              },
+              "present": {
+                "ok": 55,
+                "review": 62,
+                "missed": 68
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.5308641975308642,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.4691358024691358,
+            "present_correctly_ok": 0.0392156862745098,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "review": 43,
+                "missed": 38
+              },
+              "present": {
+                "review": 119,
+                "missed": 77,
+                "ok": 8
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.3,
+            "violation_precision": 0.44776119402985076,
+            "missing_sent_to_review": 0.23,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.47,
+            "present_correctly_ok": 0.3027027027027027,
+            "present_false_violation": 0.2,
+            "raw_counts": {
+              "missing": {
+                "violation": 30,
+                "review": 23,
+                "missed": 47
+              },
+              "present": {
+                "ok": 56,
+                "review": 24,
+                "missed": 68,
+                "violation": 37
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.38271604938271603,
+            "violation_precision": 0.29245283018867924,
+            "missing_sent_to_review": 0.14814814814814814,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.4691358024691358,
+            "present_correctly_ok": 0.0392156862745098,
+            "present_false_violation": 0.36764705882352944,
+            "raw_counts": {
+              "missing": {
+                "violation": 31,
+                "missed": 38,
+                "review": 12
+              },
+              "present": {
+                "violation": 75,
+                "review": 44,
+                "missed": 77,
+                "ok": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "typical_local_site": {
+      "description": "CCTV + dust (+ sun glare on half the images)",
+      "detector": {
+        "precision": 0.8139,
+        "recall": 0.5109,
+        "mAP50": 0.5924,
+        "mAP50_95": 0.3727,
+        "per_class": {
+          "person": {
+            "precision": 0.7399,
+            "recall": 0.5717,
+            "mAP50": 0.6125,
+            "mAP50_95": 0.3677
+          },
+          "helmet": {
+            "precision": 0.804,
+            "recall": 0.4082,
+            "mAP50": 0.4927,
+            "mAP50_95": 0.3225
+          },
+          "vest": {
+            "precision": 0.8977,
+            "recall": 0.5529,
+            "mAP50": 0.672,
+            "mAP50_95": 0.4279
+          }
+        }
+      },
+      "violations": {
+        "original_rules": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.41,
+            "missing_wrongly_ok": 0.01,
+            "missing_worker_not_detected": 0.58,
+            "present_correctly_ok": 0.2972972972972973,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "missed": 58,
+                "review": 41,
+                "ok": 1
+              },
+              "present": {
+                "review": 64,
+                "missed": 66,
+                "ok": 55
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.0,
+            "violation_precision": null,
+            "missing_sent_to_review": 0.37037037037037035,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.6296296296296297,
+            "present_correctly_ok": 0.39215686274509803,
+            "present_false_violation": 0.0,
+            "raw_counts": {
+              "missing": {
+                "missed": 51,
+                "review": 30
+              },
+              "present": {
+                "ok": 80,
+                "missed": 73,
+                "review": 51
+              }
+            }
+          }
+        },
+        "pose_aware": {
+          "helmet": {
+            "gt_missing_workers": 100,
+            "gt_present_workers": 185,
+            "violation_recall": 0.29,
+            "violation_precision": 0.5272727272727272,
+            "missing_sent_to_review": 0.12,
+            "missing_wrongly_ok": 0.01,
+            "missing_worker_not_detected": 0.58,
+            "present_correctly_ok": 0.3027027027027027,
+            "present_false_violation": 0.14054054054054055,
+            "raw_counts": {
+              "missing": {
+                "missed": 58,
+                "violation": 29,
+                "ok": 1,
+                "review": 12
+              },
+              "present": {
+                "violation": 26,
+                "review": 37,
+                "missed": 66,
+                "ok": 56
+              }
+            }
+          },
+          "vest": {
+            "gt_missing_workers": 81,
+            "gt_present_workers": 204,
+            "violation_recall": 0.19753086419753085,
+            "violation_precision": 0.5161290322580645,
+            "missing_sent_to_review": 0.1728395061728395,
+            "missing_wrongly_ok": 0.0,
+            "missing_worker_not_detected": 0.6296296296296297,
+            "present_correctly_ok": 0.39215686274509803,
+            "present_false_violation": 0.07352941176470588,
+            "raw_counts": {
+              "missing": {
+                "missed": 51,
+                "review": 14,
+                "violation": 16
+              },
+              "present": {
+                "ok": 80,
+                "missed": 73,
+                "review": 36,
+                "violation": 15
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

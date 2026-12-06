@@ -70,7 +70,7 @@ sampled frames; choose **Analyze video** for evidence from every processed frame
 | `src/ppe_compliance/tracking.py` | violations also need repeated evidence before display |
 | `video_pipeline.py`, `live_pipeline.py` | violation snapshots + summary fields `automatic_visibility`, `violation_snapshots` |
 | `cli.py`, `interface.py`, `browser_preview.py`, `app/streamlit_app.py` | `--auto-visibility` / `--pose-weights`; UI toggle and violation gallery |
-| `tests/test_pose.py` | 18 tests: visibility rules, statuses, overrides, rescue, held helmet, debounce |
+| `tests/test_pose.py` | 19 tests: visibility rules, statuses, overrides, rescue, held helmet, debounce |
 | `scripts/evaluate_violations.py` | worker-level violation experiment (below) |
 | `scripts/cross_dataset_eval.py` | detector evaluation on another dataset (e.g. Roboflow v27 test split) |
 
@@ -93,14 +93,34 @@ the three-class training data discards. They give worker-level ground truth for
 training. `scripts/evaluate_violations.py` runs the detector once per image and
 scores **both rule sets on the same detections**, so only the rules differ.
 
-Results are pending. To run the evaluation, point `--source` at the extracted
-Construction-PPE dataset with the original 12-class labels:
+Results on all 200 validation images (best epoch-16 checkpoint of the CPU reproduction;
+see [experiments/pose-aware/](experiments/pose-aware/) for files and how to re-run
+with the final weights):
 
-```bash
-python scripts/evaluate_violations.py --source path/to/Construction-PPE --output outputs/pose-aware-eval
-```
+| Workers | Rules | Missing helmet caught | Helmet alarm precision | Missing vest caught | Vest alarm precision | False alarm on compliant worker (helmet / vest) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Near (≥ 80 px) | Original | 0% | — | 0% | — | 0% / 0% |
+| Near (≥ 80 px) | **Pose-aware** | **85.0%** | **97.7%** | **76.5%** | **96.9%** | 1.1% / 1.0% |
+| Far (< 80 px) | Both | 0% (review by design) | — | 0% | — | 0% / 0% |
+| All | Pose-aware | 48.9% | 97.7% | 49.2% | 96.9% | 0.7% / 0.6% |
 
-Metrics are written to the directory supplied with `--output`.
+"Near" means the worker is at least 80 px tall at the 640 px model input — the size
+below which the original association rules already send a worker to review. The
+original rules catch no violations at any distance; pose-aware rules catch about
+three quarters or more of near violations with about 1% false alarms. Missing PPE
+shown as green (the dangerous error) is unchanged at 2–5%, because it comes from the
+detector seeing a helmet/vest that the labels say is absent, not from the rules.
+
+### Things tried and not adopted
+
+| Idea | Result (60-image subset) | Decision |
+| --- | --- | --- |
+| Lower the 80 px small-worker limit to 40–60 px | Far workers then fail on "head not visible" instead; helmet recall unchanged, precision 100% → 94% | Keep 80 px |
+| Run at 960 px instead of 640 px | Helmet recall +1 pt, precision 100% → 89%, ~2× slower | Keep 640 px |
+| Crop-based pose (pose model on each enlarged worker crop) | Helmet recall 16% → 23% overall, precision 100% → 84% | Not adopted; precision matters more for alarms |
+
+Distant workers remain a limitation: a better camera position, a zoomed CCTV view
+or a model trained on local distant footage is the realistic fix.
 
 ## Limitations
 
