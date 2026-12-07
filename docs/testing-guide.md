@@ -114,8 +114,9 @@ Put footage (with the site's permission) in a folder such as `data/field/my-site
 .\.venv\Scripts\python.exe scripts/field_test.py run --input data/field/my-site --output outputs/field/my-site
 ```
 
-Open `outputs/field/my-site/index.html`, fill `true_helmet` / `true_vest`
-(yes / no / unclear) in `workers.csv` and `missed_workers` in `frames.csv`, then:
+Run `scripts/field_test.py label --run outputs/field/my-site`, open `outputs/field/my-site/label.html`,
+answer every worker (yes / no / unclear) and the missed-worker count per photo, press
+**Download labels** and copy the two CSV files into `outputs/field/my-site`. Then:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/field_test.py score --run outputs/field/my-site

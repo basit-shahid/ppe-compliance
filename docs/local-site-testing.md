@@ -64,7 +64,17 @@ blurry, low resolution*.
 
 ### Label
 
-Open `outputs/field/site-a/index.html` to browse the annotated frames. In
+Easiest: build the click-through labelling page, which hides the model's verdicts
+so labels stay unbiased and saves answers as you go:
+
+```bash
+python scripts/field_test.py label --run outputs/field/site-a
+```
+
+Open `outputs/field/site-a/label.html`, answer every card, press **Download labels**
+and copy the downloaded `workers.csv` and `frames.csv` into the run folder.
+
+By hand instead: open `outputs/field/site-a/index.html` to browse the annotated frames. In
 `workers.csv` fill, for each detected worker:
 
 - `true_helmet`: `yes` (wearing a helmet), `no` (head visible, no helmet — a cap or

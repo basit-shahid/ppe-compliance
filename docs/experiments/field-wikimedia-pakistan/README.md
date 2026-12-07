@@ -51,8 +51,9 @@ independent two-person labelling that `field_test.py score` expects.
 - Small and biased sample: Commons photos are mostly wide scenic or documentary shots,
   rarely CCTV, night or close-up compliance views, and almost no workers wear PPE.
 - Without human labels no accuracy, precision or recall is claimed here. To score it,
-  two team members fill `true_helmet`/`true_vest` in `workers.csv` and
-  `missed_workers` in `frames.csv`, then run
+  two team members label the workers (easiest: `python scripts/field_test.py label --run
+  outputs/field/wikimedia-pakistan`, then open `label.html`), or fill `true_helmet`/`true_vest`
+  in `workers.csv` and `missed_workers` in `frames.csv` by hand, then run
   `python scripts/field_test.py score --run outputs/field/wikimedia-pakistan`.
 - Real site visits (phone, WhatsApp, DVR) remain necessary; see
   [../../local-site-testing.md](../../local-site-testing.md).

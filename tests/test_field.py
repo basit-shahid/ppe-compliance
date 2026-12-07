@@ -111,6 +111,37 @@ class FieldTestScoringTests(unittest.TestCase):
             self.assertEqual(result["by_condition"]["low light"]["missed_workers"], 2)
             self.assertEqual(result["by_condition"]["clear"]["worker_detection_recall"], 0)
 
+    def test_label_page_hides_predictions_and_embeds_rows(self):
+        import cv2
+        with TemporaryDirectory() as folder:
+            run, photos = Path(folder)/"run", Path(folder)/"photos"
+            run.mkdir(), photos.mkdir()
+            cv2.imwrite(str(photos/"site.jpg"), np.full((200, 300, 3), 120, np.uint8))
+            (run/"run.json").write_text(json.dumps({"input": str(photos)}))
+            (run/"workers.csv").write_text(
+                "frame_id,worker_id,bbox_xyxy,predicted_status,true_helmet,true_vest\n"
+                "F1,W1,10 20 110 190,potential violation,,\n")
+            (run/"frames.csv").write_text("frame_id,source,time_s,workers_detected,conditions,missed_workers\n"
+                                          "F1,site.jpg,,1,clear,\n")
+            with redirect_stdout(io.StringIO()):
+                field_test.label(SimpleNamespace(run=run, input=None))
+            page = (run/"label.html").read_text()
+            visible = page.split("<script>")[0]
+            self.assertNotIn("potential violation", visible)   # model verdict is not shown
+            self.assertIn('name="F1|W1|helmet"', visible)
+            self.assertIn('name="F1|missed"', visible)
+            self.assertIn("data:image/jpeg;base64,", visible)
+            self.assertIn('"worker_fields"', page)
+
+    def test_label_page_reports_missing_source(self):
+        with TemporaryDirectory() as folder:
+            run = Path(folder)
+            (run/"run.json").write_text(json.dumps({"input": str(run/"missing")}))
+            (run/"workers.csv").write_text("frame_id,worker_id,bbox_xyxy\n")
+            (run/"frames.csv").write_text("frame_id,source,time_s\nF1,gone.jpg,\n")
+            with self.assertRaises(SystemExit):
+                field_test.label(SimpleNamespace(run=run, input=None))
+
     def test_quality_tags(self):
         dark = np.full((360, 640, 3), 20, np.uint8)
         tags = field_test.quality_tags(dark)["tags"]
