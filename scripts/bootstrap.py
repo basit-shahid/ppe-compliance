@@ -122,12 +122,36 @@ def place_weights(weights: str | None, weights_url: str | None) -> bool:
     return True
 
 
+def fetch(url: str, destination: Path, attempts: int = 4, timeout: int = 60) -> None:
+    """Download with a read timeout, retries and simple progress; raise OSError if all attempts fail."""
+    last_error: OSError | None = None
+    for attempt in range(1, attempts+1):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as response, destination.open("wb") as handle:  # noqa: S310
+                total = int(response.headers.get("Content-Length") or 0)
+                done, shown = 0, -1
+                while chunk := response.read(1 << 16):
+                    handle.write(chunk)
+                    done += len(chunk)
+                    if total and (percent := done*100//total) // 10 != shown:
+                        shown = percent // 10
+                        print(f"    {percent:3d}%  ({done/1e6:.1f} of {total/1e6:.1f} MB)", flush=True)
+            if total and done != total:
+                raise OSError(f"incomplete download ({done} of {total} bytes)")
+            return
+        except OSError as error:  # URLError, timeouts and connection resets are all OSError
+            last_error = error
+            if attempt < attempts:
+                print(f"    Attempt {attempt} failed ({error}); retrying...", flush=True)
+    raise last_error if last_error else OSError("download failed")
+
+
 def download_weights(url: str) -> None:
     """Download to a temporary file; keep it only if complete (and, for the release, hash-checked)."""
     temporary = WEIGHTS.with_suffix(".download")
     print(f"    Downloading detector weights from {url}")
     try:
-        urllib.request.urlretrieve(url, temporary)  # noqa: S310 - project release or user-given URL
+        fetch(url, temporary)
     except OSError as error:
         temporary.unlink(missing_ok=True)
         print(f"    WARNING: download failed ({error}).")
