@@ -1,12 +1,14 @@
 # PPE Vision: Worker PPE Detection and Evidence Review
 
-Final implementation report. Status: 16 November 2026, updated 6 December 2026
+Final implementation report. Status: 16 November 2026, updated 7 December 2026
 with Phase 8 (pose-aware violations and local site-condition testing).
 
 This report documents the implemented software and recorded development evidence.
-Independent final accuracy evaluation remains pending suitable human-reviewed
-real-camera data. Team names and institutional details are intentionally left
-for the project members to supply.
+A first independent check on 62 human-labelled workers in real Pakistani photos is
+reported in Section 11; a larger, two-labeller test on real site-camera footage remains
+future work.
+
+**Team:** Aizaz Noor, Abdul Basit Shahid and Muhammad Abdullah.
 
 ## 1. Abstract and project objectives
 
@@ -43,8 +45,8 @@ sustained deployment speed are evaluation objectives still requiring new data.
 | Frontend | PPE Vision inspection workspace, comparison, worker evidence, guides and validation page |
 | Automatic violations (Phase 8) | Pose-keypoint head/torso visibility, confirmed over repeated frames, violation snapshots and event log |
 | Local-condition testing (Phase 8) | Phone/CCTV stream input, simulated site-condition benchmark, field-test labelling and scoring workflow |
-| Software checks | 247 automated unit, integration and UI tests plus real-model smoke verification |
-| Independent evaluation | Runner and field-test workflow implemented; first real Pakistani photo check done; human-labelled independent results pending |
+| Software checks | 253 automated unit, integration and UI tests plus real-model smoke verification |
+| Independent evaluation | Field-test workflow implemented; 62 real Pakistani workers labelled and scored (near: 75% of violations caught, 92% of alarms correct); two-labeller site test remains future work |
 
 No restricted-zone model, face identification, equipment certification check or
 autonomous enforcement system is claimed. Runtime inference uses local weights,
@@ -68,7 +70,7 @@ limit the claims supported by this development source. Randomly selecting more
 nearby frames from the same scenes would not establish independence.
 
 Dataset/sample attribution and publisher-stated CC BY 4.0 image/annotation terms
-are recorded in docs/dataset-attribution.md. Software/model licensing is a separate
+are recorded in docs/technical/dataset-attribution.md. Software/model licensing is a separate
 distribution consideration. The included UI sample is an unmodified development
 validation image; overlays are generated on a copy.
 
@@ -243,7 +245,7 @@ The camera is attached to the app host, not a remote visitor's device. Browser
 refresh, source playback and AI inference have distinct rates. Optional native
 windows retain Q/Esc and Tab controls.
 
-![PPE Vision inspection workspace](assets/ppe-vision-workspace.png)
+![PPE Vision inspection workspace](../assets/ppe-vision-workspace.png)
 
 ## 9. Reliability and error handling
 
@@ -341,11 +343,24 @@ person.
 
 No public PPE dataset from Pakistani sites was found. As a first real-image check, 69
 freely licensed Wikimedia Commons photos of construction in Pakistan were processed:
-62 workers were boxed, 13 reported as potential violations, 1 as PPE detected and 48
-as review, mostly distant people in wide scenes. An informal visual check found the
-decisive outputs plausible and no cap or turban taken for a helmet. No accuracy is
-claimed until two team members label the worker sheet. The run processed 4.3 still
-images per second including the pose model (Intel Core i7-7600U CPU, 640-pixel input).
+62 workers were boxed. A team member then labelled every boxed worker (helmet and vest:
+yes, no or unclear) on a page that hid the model's answers, and counted the people
+without a box.
+
+| Workers | Count | Correct status | Real violations caught | Alarms correct | Violations shown green |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Near (at least 80 px tall at model input) | 20 | 75% | 12 of 16 (75%) | 12 of 13 (92%) | 0 |
+| Far | 42 | 26% | 0 of 31 (sent to review) | no alarms | 0 |
+| All | 62 | 41.9% | 12 of 47 (25.5%) | 12 of 13 (92.3%) | 0 |
+
+No worker without PPE was marked green, which is the most dangerous error. The single
+false alarm was a fully equipped worker cut off at the image edge. Distant workers went
+to review as designed, but the labeller also counted 58 people the detector did not box
+(detection recall 51.7%), almost all small figures in wide scenic photos. The sample is
+small, was labelled by one person and contains only two workers wearing both items, so
+it is a first independent check on local scenes rather than a final accuracy figure.
+The run processed 4.3 still images per second including the pose model (Intel Core
+i7-7600U CPU, 640-pixel input).
 
 ## 12. Final evaluation plan and limitations
 
@@ -368,35 +383,40 @@ judged, night CCTV is unreliable, and the pose model is trained on everyday peop
 so heavy clothing or unusual angles push workers to review. Keypoints show that a
 region is visible, not that equipment is worn correctly. Labelled footage from local
 sites (phone, WhatsApp and DVR) is the next evaluation step; the field-test workflow
-in docs/local-site-testing.md is ready for it.
+in docs/guides/local-site-testing.md is ready for it.
 The work is ready for a software demonstration with these limits stated. It is
 not a certified industrial safety system or a completed independent evaluation.
 
 ## 13. Reproduction and presentation preparation
 
-Run from the project root with Python 3.10+ for the application. Packaging scripts
-may require Python 3.11+. The checked Windows environment uses Python 3.13.
+Any Windows, macOS, Linux or Raspberry Pi machine with Python 3.10–3.13 can install the
+project with one command. The installer creates a virtual environment, installs the
+packages, downloads the released model (`model-v1.0` on GitHub) and accepts it only if
+its SHA-256 matches, then runs a smoke test:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[ui]"
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe scripts/verify_presentation.py
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+```bash
+git clone https://github.com/basit-shahid/ppe-compliance.git
+cd ppe-compliance
+bash install.sh
+.venv/bin/python scripts/verify_presentation.py
+./run-app.sh
 ```
 
-Restore trained weights to models/best.pt before rehearsal. Installation requires
-internet; runtime with local inputs/weights does not. Keep a verified exported
-video and reports as backup. Rehearse the sample, worker reasons, changed settings,
-downloads, pipeline page and validation limits before presenting.
+On Windows the install and start commands are
+`powershell -ExecutionPolicy Bypass -File install.ps1` and `.\run-app.bat`.
 
-The documentation pack contains docs/pipeline.md for architecture,
-docs/code-walkthrough.md for code/viva preparation, docs/presentation-guide.md for
-the demo script and recovery steps, docs/final-audit.md for findings, and
-docs/submission-slides.md for slide content and speaker notes. Phase 8 is documented
-in docs/pose-aware-compliance.md and docs/local-site-testing.md, with evidence in
+Installation requires internet; runtime with local inputs does not. Keep a verified
+exported video and reports as backup. Rehearse the sample, worker reasons, changed
+settings, downloads, pipeline page and validation limits before presenting. The user
+guide, team testing guide and developer guide are in docs/guides/.
+
+The documentation pack contains docs/technical/pipeline.md for architecture,
+docs/technical/code-walkthrough.md for code/viva preparation, docs/guides/presentation-guide.md for
+the demo script and recovery steps, and
+docs/report/submission-slides.md for slide content and speaker notes. Phase 8 is documented
+in docs/technical/pose-aware-compliance.md and docs/guides/local-site-testing.md, with evidence in
 docs/experiments/.
 
 The prior Phase 3 report source is preserved in
-docs/archive/phase-3-project-report.md as historical material. The current report
+docs/history/phase-3-project-report.md as historical material. The current report
 supersedes its implementation status; baseline metrics remain unchanged.

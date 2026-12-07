@@ -12,7 +12,7 @@ helmets. This page explains the three ways the project now tests for that.
 | `scripts/field_test.py` | How accurate is the system on **our own** site photos/videos? | Your footage + a person filling yes/no answers |
 | `ppe webcam --url ...` | Does it work live on a phone camera or site CCTV/DVR? | A phone or DVR on the same Wi-Fi/network |
 
-![Simulated site conditions](assets/site-conditions-examples.jpg)
+![Simulated site conditions](../assets/site-conditions-examples.jpg)
 
 ## 1. Simulated site conditions (no new data needed)
 
@@ -25,7 +25,7 @@ Creates degraded copies of the validation images (low-cost CCTV, WhatsApp forwar
 dust haze, harsh sun, low light, motion blur, night CCTV, typical local site) and
 reports detector mAP/recall per class and, with `--violations`, how many
 missing-helmet/vest workers each rule set still catches. Results:
-`site-conditions.md` / `.json`. Our results: [experiments/site-conditions/](experiments/site-conditions/).
+`site-conditions.md` / `.json`. Our results: [experiments/site-conditions/](../experiments/site-conditions/).
 
 ## 2. Field test on your own photos and videos
 
@@ -64,7 +64,17 @@ blurry, low resolution*.
 
 ### Label
 
-Open `outputs/field/site-a/index.html` to browse the annotated frames. In
+Easiest: build the click-through labelling page, which hides the model's verdicts
+so labels stay unbiased and saves answers as you go:
+
+```bash
+python scripts/field_test.py label --run outputs/field/site-a
+```
+
+Open `outputs/field/site-a/label.html`, answer every card, press **Download labels**
+and copy the downloaded `workers.csv` and `frames.csv` into the run folder.
+
+By hand instead: open `outputs/field/site-a/index.html` to browse the annotated frames. In
 `workers.csv` fill, for each detected worker:
 
 - `true_helmet`: `yes` (wearing a helmet), `no` (head visible, no helmet — a cap or

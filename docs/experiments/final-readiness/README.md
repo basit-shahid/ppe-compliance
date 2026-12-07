@@ -19,4 +19,11 @@ behavior and integration, not independent accuracy or sustained performance.
 The later `live-browser-verification.json` records short actual video and physical
 camera preview checks, including changing images, AI evidence and Stop controls.
 The unit tests use camera fixtures; the separate host check verified camera 1/MSMF.
-See [final audit](../../final-audit.md).
+See [final audit](../../history/final-audit.md).
+
+## Final submission check (7 December 2026)
+
+`python scripts/verify_presentation.py` passed on Linux CPU (Intel i7-7600U, torch 2.15.0+cpu)
+with the final weights `c3b777f7...` in 36 s, and the unit suite ran 253 tests OK. Evidence:
+[verification-2026-12-07.json](verification-2026-12-07.json). Integration and software
+correctness only, not independent accuracy.

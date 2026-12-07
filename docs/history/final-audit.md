@@ -33,7 +33,7 @@ and the frontend had limited presentation structure.
 ## 3. Verification
 
 The machine-readable evidence is in
-[`experiments/final-readiness/verification.json`](experiments/final-readiness/verification.json).
+[`experiments/final-readiness/verification.json`](../experiments/final-readiness/verification.json).
 The repeatable runner is `scripts/verify_presentation.py`; full logs and large
 artifacts remain under its generated local `outputs/` directory.
 

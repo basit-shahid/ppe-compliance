@@ -83,11 +83,13 @@ def project_guide(root):
 6. `live_pipeline.py` / `recorded_preview.py`: separate source playback and sampled AI.
 7. `interface.py` / `streamlit_app.py`: upload validation, session state and downloads.''')
     st.subheader('Presentation reading pack')
-    for name, label in [('pipeline.md', 'Pipeline & architecture'), ('code-walkthrough.md', 'Code walkthrough & viva questions'),
-                        ('presentation-guide.md', 'Demo script & troubleshooting'), ('final-audit.md', 'Final audit & verification')]:
+    for name, label in [('technical/pipeline.md', 'Pipeline & architecture'),
+                        ('technical/code-walkthrough.md', 'Code walkthrough & viva questions'),
+                        ('guides/presentation-guide.md', 'Demo script & troubleshooting'),
+                        ('guides/user-guide.md', 'User guide')]:
         path = root/'docs'/name
         if path.is_file():
-            st.download_button(label, path.read_bytes(), file_name=name, mime='text/markdown', key='guide-'+name)
+            st.download_button(label, path.read_bytes(), file_name=name.rsplit('/', 1)[-1], mime='text/markdown', key='guide-'+name)
 
 
 def validation_view(root):

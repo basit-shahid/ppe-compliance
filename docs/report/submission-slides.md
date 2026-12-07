@@ -1,7 +1,7 @@
 # PPE Vision presentation slides and speaker notes
 
-Use 11 slides for an approximately 9–11 minute presentation. Insert team names,
-supervisor and institution yourself. Do not present pending work as measured.
+Use 11 slides for an approximately 9–11 minute presentation. Team: Aizaz Noor,
+Abdul Basit Shahid and Muhammad Abdullah. Do not present future work as measured.
 The matching PDF is `PPE_Presentation.pdf`, built by `scripts/build_slides.py`.
 
 ## 1. PPE Vision
@@ -9,6 +9,7 @@ The matching PDF is `PPE_Presentation.pdf`, built by `scripts/build_slides.py`.
 - Worker PPE detection and evidence review.
 - Person, helmet and high-visibility vest detection.
 - Local inference, understandable evidence, human review.
+- Team: Aizaz Noor, Abdul Basit Shahid, Muhammad Abdullah.
 
 Speaker note: “Our project combines a fine-tuned detector with worker ownership
 rules, uncertainty handling and practical image/video review.” State the project
@@ -29,7 +30,7 @@ still fail the worker's head-region check. Explain this example in one sentence.
 - Three prepared labels: person, helmet, vest.
 - YOLO11 nano; 30 epochs; image size 640; batch 8; seed 42; Colab T4.
 - Reproduced on a laptop CPU: mAP@0.5 90.2% vs 90.1%.
-- Independent human-labelled test scenes remain pending.
+- First independent check: 62 real Pakistani workers labelled by the team.
 
 Speaker note: Credit Ultralytics and distinguish our data preparation, fine-tuning
 and application logic from the pretrained YOLO architecture. Mention recurring
@@ -66,7 +67,7 @@ state.
 - Change settings; rerun; download the evidence JSON.
 - Show recorded output and the pipeline/validation pages.
 
-Speaker note: Follow docs/presentation-guide.md. Have an already exported MP4
+Speaker note: Follow docs/guides/presentation-guide.md. Have an already exported MP4
 available. Amber on the border-cropped sample is an intentional conservative
 decision, even when helmet and vest match.
 
@@ -99,17 +100,18 @@ These are development results because validation shares scenes with training.
 
 - Cheap CCTV, WhatsApp, dust, sun, low light, blur: under 5 points lost.
 - Night CCTV: mAP@0.5 falls from 90.2% to 52.5%; alarms need human checking.
-- 69 real Pakistani photos: 13 violations, 1 PPE, 48 review.
-- No turban or cap taken for a helmet in the visual check.
+- 62 labelled Pakistani workers: 12 of 13 alarms correct, 75% caught (near).
+- No worker without PPE shown green; distant workers go to review.
 
 Speaker note: The first two bullets are simulated degradations of validation
-images. The photos are freely licensed Wikimedia Commons images; the check is
-informal until two team members label the worker sheet, so do not quote it as
-accuracy. Distant workers go to review by design.
+images. The photos are freely licensed Wikimedia Commons images, labelled by one
+team member without seeing the model's answers. It is a small first check: 20 near
+workers, mostly scenic photos, one labeller. Distant workers go to review by design,
+and many very small background people were not boxed.
 
 ## 10. Reliability and verification
 
-- 247 automated tests: geometry, pose rules, tracking, failure cleanup.
+- 253 automated tests: geometry, pose rules, tracking, failure cleanup.
 - UI checks cover navigation, uploads, retained results and launch settings.
 - Actual CPU weights pass image and H.264 video integrity smoke checks.
 - Oversized/corrupt inputs and missing outputs produce actionable errors.
@@ -127,4 +129,4 @@ camera and sustained performance need a separate host rehearsal.
 
 Speaker note: Finish with what works and what is measured. Invite questions about
 the detection/ownership distinction, status priority, video timing and code flow.
-Prepare with docs/code-walkthrough.md rather than memorizing unsupported claims.
+Prepare with docs/technical/code-walkthrough.md rather than memorizing unsupported claims.

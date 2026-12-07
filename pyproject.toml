@@ -4,10 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppe-compliance"
-version = "0.1.0"
-description = "Semester prototype for person, helmet, and safety vest detection"
+version = "1.0.0"
+description = "Worker-level PPE compliance checking (helmet and high-visibility vest) with a fine-tuned YOLO11 detector"
 readme = "README.md"
 requires-python = ">=3.10"
+license = {text = "AGPL-3.0-only"}
+authors = [
+    {name = "Aizaz Noor"},
+    {name = "Abdul Basit Shahid"},
+    {name = "Muhammad Abdullah"},
+]
 dependencies = [
     "ultralytics>=8.3,<9",
     "opencv-python>=4.8,<5",

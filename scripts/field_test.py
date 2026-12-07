@@ -21,6 +21,14 @@ Step 2 - a person opens the annotated images and fills, in workers.csv,
   true_helmet and true_vest with  yes / no / unclear  (unclear = cannot tell
   from the picture), and in frames.csv the number of workers the model missed.
 
+  Easier: build a click-through labelling page that hides the model's answers
+  (so the labels stay unbiased) and downloads the filled CSV files:
+
+    python scripts/field_test.py label --run outputs/field/site-a
+
+  Open outputs/field/site-a/label.html, answer every card, press
+  "Download labels" and put the two downloaded CSV files into the run folder.
+
 Step 3 - score the model against those human answers:
 
     python scripts/field_test.py score --run outputs/field/site-a
@@ -276,6 +284,126 @@ def score(args):
     print("\n".join(lines))
 
 
+# ---------------------------------------------------------------- label
+def source_frame(input_dir, source, time_s):
+    """Re-read the original (un-annotated) photo or video frame."""
+    import cv2
+
+    path = Path(input_dir)/source
+    if path.suffix.lower() in VIDEO_TYPES:
+        capture = cv2.VideoCapture(str(path))
+        capture.set(cv2.CAP_PROP_POS_MSEC, float(time_s or 0)*1000)
+        ok, frame = capture.read()
+        capture.release()
+        return frame if ok else None
+    return cv2.imread(str(path))
+
+
+def jpeg_data_url(image, max_side):
+    import base64
+    import cv2
+
+    height, width = image.shape[:2]
+    scale = min(1., max_side/max(height, width))
+    if scale < 1:
+        image = cv2.resize(image, (round(width*scale), round(height*scale)), interpolation=cv2.INTER_AREA)
+    ok, buffer = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return "data:image/jpeg;base64," + base64.b64encode(buffer).decode() if ok else ""
+
+
+LABEL_STYLE = ("body{font-family:sans-serif;margin:16px;max-width:1200px}section{border:1px solid #ccc;border-radius:8px;"
+               "padding:12px;margin:14px 0}.full{max-width:100%;max-height:520px}.workers{display:flex;flex-wrap:wrap;gap:12px}"
+               ".worker{border:1px solid #ddd;border-radius:6px;padding:8px;width:300px}.worker img{max-width:100%;max-height:300px}"
+               ".q{margin:6px 0}.q label{margin-right:10px}.done{background:#eef8f0}#bar{position:sticky;top:0;background:#fff;"
+               "padding:8px 0;border-bottom:1px solid #ccc;z-index:1}button{font-size:16px;padding:6px 14px}")
+
+LABEL_SCRIPT = r"""
+const KEY='ppe-labels-'+DATA.run;
+const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+function restore(){for(const [k,v] of Object.entries(saved)){const el=document.querySelector(`[name="${k}"]`);
+  if(!el)continue; if(el.type==='number'){el.value=v}else{const r=document.querySelector(`[name="${k}"][value="${v}"]`);if(r)r.checked=true}}}
+function value(name){const el=document.querySelector(`[name="${name}"]`);if(el&&el.type==='number')return el.value;
+  const r=document.querySelector(`[name="${name}"]:checked`);return r?r.value:''}
+function progress(){let done=0,total=0;for(const w of DATA.workers){total+=1;const k=w.frame_id+'|'+w.worker_id;
+    const ok=value(k+'|helmet')&&value(k+'|vest');if(ok)done+=1;document.getElementById('w-'+k).classList.toggle('done',!!ok)}
+  let fdone=0;for(const f of DATA.frames){if(value(f.frame_id+'|missed')!=='')fdone+=1}
+  document.getElementById('progress').textContent=`Workers labelled: ${done} / ${total}  ·  Photos with missed-worker count: ${fdone} / ${DATA.frames.length}`}
+document.addEventListener('change',e=>{if(e.target.name){saved[e.target.name]=e.target.value;localStorage.setItem(KEY,JSON.stringify(saved))}progress()});
+document.addEventListener('input',e=>{if(e.target.type==='number'){saved[e.target.name]=e.target.value;localStorage.setItem(KEY,JSON.stringify(saved));progress()}});
+function csv(rows,fields){const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [fields.join(','),...rows.map(r=>fields.map(f=>q(r[f])).join(','))].join('\r\n')+'\r\n'}
+function save(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function download(){
+  const workers=DATA.workers.map(w=>{const k=w.frame_id+'|'+w.worker_id;return {...w,true_helmet:value(k+'|helmet'),true_vest:value(k+'|vest')}});
+  const frames=DATA.frames.map(f=>({...f,missed_workers:value(f.frame_id+'|missed')}));
+  const missing=workers.filter(w=>!w.true_helmet||!w.true_vest).length;
+  if(missing&&!confirm(missing+' workers are not fully labelled; they will be skipped when scoring. Download anyway?'))return;
+  save('workers.csv',csv(workers,DATA.worker_fields));setTimeout(()=>save('frames.csv',csv(frames,DATA.frame_fields)),400)}
+restore();progress();
+"""
+
+
+def label(args):
+    """Write label.html: a blind, click-through labelling page for workers.csv / frames.csv."""
+    import cv2
+
+    folder = args.run
+    meta = json.loads((folder/"run.json").read_text(encoding="utf-8"))
+    input_dir = args.input or Path(meta["input"])
+    workers = list(csv.DictReader((folder/"workers.csv").open(encoding="utf-8")))
+    frames = list(csv.DictReader((folder/"frames.csv").open(encoding="utf-8")))
+    by_frame = defaultdict(list)
+    for row in workers:
+        by_frame[row["frame_id"]].append(row)
+    sections = []
+    for frame in frames:
+        image = source_frame(input_dir, frame["source"], frame["time_s"] or None)
+        if image is None:
+            raise SystemExit(f"Cannot read the original file for {frame['frame_id']}: {input_dir/frame['source']}")
+        overview = image.copy()
+        thickness = max(2, round(max(image.shape[:2])/400))
+        cards = []
+        for worker in by_frame[frame["frame_id"]]:
+            x1, y1, x2, y2 = (int(float(v)) for v in worker["bbox_xyxy"].split())
+            # Neutral colour on purpose: the labeller must not see the model's verdict.
+            cv2.rectangle(overview, (x1, y1), (x2, y2), (255, 200, 0), thickness)
+            cv2.putText(overview, worker["worker_id"], (x1+4, max(y1-8, 24)), cv2.FONT_HERSHEY_SIMPLEX,
+                        thickness*.6, (255, 200, 0), thickness)
+            pad_x, pad_y = round((x2-x1)*.25), round((y2-y1)*.15)
+            crop = image[max(0, y1-pad_y):y2+pad_y, max(0, x1-pad_x):x2+pad_x].copy()
+            cv2.rectangle(crop, (x1-max(0, x1-pad_x), y1-max(0, y1-pad_y)),
+                          (x2-max(0, x1-pad_x), y2-max(0, y1-pad_y)), (255, 200, 0), thickness)
+            key = html.escape(f"{worker['frame_id']}|{worker['worker_id']}")
+            questions = "".join(
+                f'<div class=q><b>{title}:</b> ' + "".join(
+                    f'<label><input type=radio name="{key}|{item}" value="{answer}"> {answer}</label>'
+                    for answer in ("yes", "no", "unclear")) + "</div>"
+                for item, title in (("helmet", "Wearing a hard hat"), ("vest", "Wearing a hi-vis vest")))
+            cards.append(f'<div class=worker id="w-{key}"><b>{html.escape(worker["worker_id"])}</b><br>'
+                         f'<img src="{jpeg_data_url(crop, 420)}">{questions}</div>')
+        fid = html.escape(frame["frame_id"])
+        sections.append(
+            f'<section><h3>{fid} <small>{html.escape(frame["source"])}</small></h3>'
+            f'<img class=full src="{jpeg_data_url(overview, 1000)}">'
+            f'<div class=q><b>Workers in this photo with NO box:</b> '
+            f'<input type=number min=0 max=99 name="{fid}|missed" style="width:60px"> (0 if none)</div>'
+            f'<div class=workers>{"".join(cards)}</div></section>')
+    data = {"run": str(folder), "workers": workers, "frames": frames,
+            "worker_fields": list(workers[0]) if workers else [], "frame_fields": list(frames[0])}
+    page = ("<!doctype html><meta charset=utf-8><title>PPE field labelling</title><style>" + LABEL_STYLE + "</style>"
+            "<h1>PPE field labelling</h1><p>For each boxed worker, answer what <b>you</b> see. <b>unclear</b> = cannot "
+            "tell from the picture (head/torso hidden, too small, too dark). A cap, turban or scarf is <b>no</b> helmet; "
+            "an orange shirt without reflective strips is <b>no</b> vest. The model's answers are hidden on purpose. "
+            "Answers are saved in this browser as you go.</p>"
+            '<div id=bar><span id=progress></span> <button onclick="download()">Download labels</button></div>'
+            + "".join(sections) +
+            "<script>const DATA=" + json.dumps(data).replace("</", "<\\/") + ";" + LABEL_SCRIPT + "</script>")
+    (folder/"label.html").write_text(page, encoding="utf-8")
+    print(f"Open {folder/'label.html'} in a browser, label every worker, press 'Download labels', then copy the "
+          f"downloaded workers.csv and frames.csv into {folder} and run: python scripts/field_test.py score --run {folder}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -289,10 +417,13 @@ def main():
     run_parser.add_argument("--confidence", type=float, default=.25)
     run_parser.add_argument("--device", default="cpu")
     run_parser.add_argument("--every", type=float, default=2., help="Seconds between sampled video frames")
+    label_parser = commands.add_parser("label", help="Build a blind click-through labelling page for a run")
+    label_parser.add_argument("--run", type=Path, required=True)
+    label_parser.add_argument("--input", type=Path, help="Original photos/videos folder (default: from run.json)")
     score_parser = commands.add_parser("score", help="Score a run after filling workers.csv / frames.csv")
     score_parser.add_argument("--run", type=Path, required=True)
     args = parser.parse_args()
-    run(args) if args.command == "run" else score(args)
+    {"run": run, "label": label, "score": score}[args.command](args)
 
 
 if __name__ == "__main__":

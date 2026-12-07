@@ -82,7 +82,7 @@ not supported.
 
 **Default processing has no tracking:** W1 is frame-local. The unpublished optional
 `--track` enhancement adds geometric session IDs and status-change events; see
-[tracking/UI guide](tracking-ui.md). Summary
+[tracking/UI guide](../technical/tracking-ui.md). Summary
 worker observations count repeated per-frame statuses, not distinct people.
 
 ## Rules, visibility and stop handling
@@ -150,7 +150,7 @@ dimensions agreed. The second physical-camera run also demonstrated that the
 first released the device. Q/Esc/window-close and Ctrl+C paths were exercised via
 controlled backend tests; physical preview was stopped with a frame limit.
 
-Evidence: [Phase 5 verification](experiments/phase-5/verification.json), original
+Evidence: [Phase 5 verification](../experiments/phase-5/verification.json), original
 summary files in that folder, and local media under `outputs/phase5*` (ignored by
 Git). Camera media has not been copied to versioned documentation.
 

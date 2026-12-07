@@ -19,7 +19,7 @@ def sha256(path):
 def build():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     members = ["scripts/prepare_dataset.py", "configs/dataset-exclusions.json",
-               "docs/dataset-attribution.md", "docs/dataset-audit.md", "models/yolo11n.pt"]
+               "docs/technical/dataset-attribution.md", "docs/technical/dataset-audit.md", "models/yolo11n.pt"]
     missing = [name for name in members if not (ROOT / name).is_file()]
     if missing:
         raise SystemExit("Missing bundle inputs: " + ", ".join(missing) +
@@ -160,7 +160,7 @@ def build():
     (RUN_DIR / "provenance.json").write_text(json.dumps(provenance, indent=2))
     shutil.copy2(PREPARED / "audit/report.json", RUN_DIR / "dataset-audit.json")
     shutil.copy2(PREPARED / "dataset.yaml", RUN_DIR / "dataset.yaml")
-    shutil.copy2(WORK / "docs/dataset-attribution.md", RUN_DIR / "dataset-attribution.md")
+    shutil.copy2(WORK / "docs/technical/dataset-attribution.md", RUN_DIR / "dataset-attribution.md")
     ''')
     markdown("## Short training check\nTwo epochs on 10% of training data verify the training path. This is not the baseline and its metrics are not an accuracy claim.")
     code('''

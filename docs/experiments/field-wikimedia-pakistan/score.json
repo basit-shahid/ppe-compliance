@@ -1,0 +1,112 @@
+{
+  "labelled_workers": 62,
+  "unlabelled_workers_skipped": 0,
+  "overall": {
+    "workers_scored": 62,
+    "accuracy": 0.4194,
+    "violation_precision": 0.9231,
+    "violation_recall": 0.2553,
+    "violations_shown_green": 0,
+    "review_rate": 0.7742,
+    "missed_workers": 58,
+    "worker_detection_recall": 0.5167,
+    "confusion_expected_by_predicted": {
+      "PPE detected": {
+        "PPE detected": 1,
+        "potential violation": 1
+      },
+      "review required": {
+        "review required": 13
+      },
+      "potential violation": {
+        "potential violation": 12,
+        "review required": 35
+      }
+    }
+  },
+  "by_condition": {
+    "blurry": {
+      "workers_scored": 0,
+      "accuracy": null,
+      "violation_precision": null,
+      "violation_recall": null,
+      "violations_shown_green": 0,
+      "review_rate": null,
+      "missed_workers": 0,
+      "worker_detection_recall": null,
+      "confusion_expected_by_predicted": {
+        "PPE detected": {},
+        "review required": {},
+        "potential violation": {}
+      }
+    },
+    "clear": {
+      "workers_scored": 62,
+      "accuracy": 0.4194,
+      "violation_precision": 0.9231,
+      "violation_recall": 0.2553,
+      "violations_shown_green": 0,
+      "review_rate": 0.7742,
+      "missed_workers": 57,
+      "worker_detection_recall": 0.521,
+      "confusion_expected_by_predicted": {
+        "PPE detected": {
+          "PPE detected": 1,
+          "potential violation": 1
+        },
+        "review required": {
+          "review required": 13
+        },
+        "potential violation": {
+          "potential violation": 12,
+          "review required": 35
+        }
+      }
+    },
+    "low light": {
+      "workers_scored": 0,
+      "accuracy": null,
+      "violation_precision": null,
+      "violation_recall": null,
+      "violations_shown_green": 0,
+      "review_rate": null,
+      "missed_workers": 1,
+      "worker_detection_recall": 0.0,
+      "confusion_expected_by_predicted": {
+        "PPE detected": {},
+        "review required": {},
+        "potential violation": {}
+      }
+    },
+    "low resolution": {
+      "workers_scored": 0,
+      "accuracy": null,
+      "violation_precision": null,
+      "violation_recall": null,
+      "violations_shown_green": 0,
+      "review_rate": null,
+      "missed_workers": 0,
+      "worker_detection_recall": null,
+      "confusion_expected_by_predicted": {
+        "PPE detected": {},
+        "review required": {},
+        "potential violation": {}
+      }
+    },
+    "overexposed": {
+      "workers_scored": 0,
+      "accuracy": null,
+      "violation_precision": null,
+      "violation_recall": null,
+      "violations_shown_green": 0,
+      "review_rate": null,
+      "missed_workers": 0,
+      "worker_detection_recall": null,
+      "confusion_expected_by_predicted": {
+        "PPE detected": {},
+        "review required": {},
+        "potential violation": {}
+      }
+    }
+  }
+}

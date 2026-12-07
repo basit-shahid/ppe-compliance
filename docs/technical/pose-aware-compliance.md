@@ -94,8 +94,8 @@ training. `scripts/evaluate_violations.py` runs the detector once per image and
 scores **both rule sets on the same detections**, so only the rules differ.
 
 Results on all 200 validation images (final weights of the 30-epoch CPU reproduction
-[baseline-002-cpu](experiments/baseline-002-cpu/), mAP50 0.902; files in
-[experiments/pose-aware/](experiments/pose-aware/)):
+[baseline-002-cpu](../experiments/baseline-002-cpu/), mAP50 0.902; files in
+[experiments/pose-aware/](../experiments/pose-aware/)):
 
 | Workers | Rules | Missing helmet caught | Helmet alarm precision | Missing vest caught | Vest alarm precision | False alarm on compliant worker (helmet / vest) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

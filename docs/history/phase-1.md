@@ -18,7 +18,7 @@ Verified on 2026-11-14 in `D:\ppe-compliance` on Windows 10.
 - Ultralytics: 8.4.212
 - PyTorch: 2.15.0+cpu
 - CUDA available to this environment: no
-- Full installed package snapshot: `docs/environment-windows.txt`.
+- Full installed package snapshot: `docs/history/environment-windows.txt`.
 
 The snapshot includes editable local paths and the PDF review tool `pypdf`;
 it records this environment rather than providing a portable lockfile.

@@ -42,7 +42,7 @@ def verify(output, skip_tests=False):
                 raise RuntimeError('Automated tests failed; inspect automated-tests.log')
         weights = ROOT/'models/best.pt'
         if not weights.is_file():
-            raise ValueError('Add the trained model at models/best.pt; see docs/phase-3-colab.md')
+            raise ValueError('Add the trained model at models/best.pt: rerun the installer or see docs/guides/user-guide.md')
         evidence['weights_sha256'] = file_sha256(weights)
         source = ROOT/'app/assets/presentation-sample.jpg'
         data = source.read_bytes()

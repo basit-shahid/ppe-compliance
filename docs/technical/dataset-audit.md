@@ -34,7 +34,7 @@ https://universe.roboflow.com/roboflow-universe-projects/construction-site-safet
 - Unmodified extracted source: `data/raw/construction-ppe/`.
 - Confirmed from archive `README.md`, `LICENSE.txt`, and `data.yaml`:
   November 2026 release; images/annotations under CC BY 4.0.
-- Credit and modification statement: `docs/dataset-attribution.md`.
+- Credit and modification statement: `docs/technical/dataset-attribution.md`.
 
 The release URL is mutable; use the archive hash to identify this exact snapshot.
 

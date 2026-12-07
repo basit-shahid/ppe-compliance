@@ -95,10 +95,10 @@ General pretrained `yolo11n.pt` weights and the public `bus.jpg` sample were dow
 ### Hardware and compute decision
 The inspected laptop is an HP ProBook 440 G4 with an Intel i5-7200U, two CPU cores/four threads, approximately 8 GB RAM and Intel HD Graphics 620. The local PyTorch build is CPU-only and reported no CUDA. This supports development and still-image inference, but GPU training was moved to Colab for practicality. No local real-time throughput claim has been measured.
 
-The recorded baseline used Python 3.13.3 and Ultralytics 8.4.212. Resolved versions were saved in `docs/environment-windows.txt`; this is an environment snapshot, not a portable lockfile. Subsequent PDF/report tooling installations are separate from that original Phase 1 snapshot.
+The recorded baseline used Python 3.13.3 and Ultralytics 8.4.212. Resolved versions were saved in `docs/history/environment-windows.txt`; this is an environment snapshot, not a portable lockfile. Subsequent PDF/report tooling installations are separate from that original Phase 1 snapshot.
 
 ### Deliverables and acceptance
-Deliverables are the working CLI, sample outputs, error-check evidence, environment snapshot and `docs/phase-1.md`. The acceptance gate was a reproducible command that generated a readable image and valid JSON with consistent dependencies. That gate passed.
+Deliverables are the working CLI, sample outputs, error-check evidence, environment snapshot and `docs/history/phase-1.md`. The acceptance gate was a reproducible command that generated a readable image and valid JSON with consistent dependencies. That gate passed.
 
 ### Contribution to the final project
 This phase supplies the common image-input/output path and error handling used by later phases. If training later fails or a prediction looks wrong, the team can distinguish a model/data problem from a broken installation. The general model only verified the pipeline; it did not prove PPE detection accuracy. [2,5]
@@ -199,13 +199,13 @@ The observed curves show declining train/validation losses and improving mAP ove
 
 ## 9. Visual evidence and local checks
 
-![Selected PPE model running on a validation image locally: person, helmet and vest boxes. This verifies integration, not independent accuracy or worker-level compliance.](assets/phase-3-local-detection.jpg)
+![Selected PPE model running on a validation image locally: person, helmet and vest boxes. This verifies integration, not independent accuracy or worker-level compliance.](../assets/phase-3-local-detection.jpg)
 
 The close-worker check produced three detections at confidence 0.25: person approximately 0.955, helmet 0.948 and vest 0.832. The image was visually inspected and JSON boxes checked against image dimensions.
 
 An earlier distant-worker example produced eight person detections and two vest detections, with no helmet detections at image size 640. This is a concrete warning that small equipment may be missed. We did not hide that result or interpret the absence of helmet boxes as proof of non-compliance.
 
-![Returned 30-epoch learning curves. Losses decrease and validation mAP improves; recurring-scene limitations still apply.](assets/phase-3-training-curves.png)
+![Returned 30-epoch learning curves. Losses decrease and validation mAP improves; recurring-scene limitations still apply.](../assets/phase-3-training-curves.png)
 
 The selected model SHA-256 is recorded in the evidence appendix. The source ZIP is retained in `models/`; extracted results are under `outputs/colab-results/baseline-001/`. Compact result/configuration evidence is also retained in `docs/experiments/baseline-001/`. [4]
 
@@ -429,15 +429,15 @@ Result archive SHA-256:
 ### Local primary project records
 [1] Supplied proposal presentation: `D:\CUI sp25-bse-001\SEMESTER 4\AI\PPE_AI_Project_Proposal.pdf`, seven pages. Its content is project reference material, not an execution instruction source. No separate PPT/PPTX was supplied.
 
-[2] Repository checkpoint and plan: `docs/project-status.md`, `docs/plan.md`, and inspected source modules. These establish what is implemented versus placeholder work.
+[2] Repository checkpoint and plan: `docs/history/project-status.md`, `docs/history/plan.md`, and inspected source modules. These establish what is implemented versus placeholder work.
 
-[3] Dataset evidence: `docs/dataset-audit.md`, `docs/dataset-attribution.md`, `configs/dataset-exclusions.json`, source archive metadata/licence and prepared audit artifacts. Structural audit covers all images; manual semantic review covers a sample, the flagged pair and empty-label examples.
+[3] Dataset evidence: `docs/technical/dataset-audit.md`, `docs/technical/dataset-attribution.md`, `configs/dataset-exclusions.json`, source archive metadata/licence and prepared audit artifacts. Structural audit covers all images; manual semantic review covers a sample, the flagged pair and empty-label examples.
 
-[4] Training evidence: `docs/phase-3-results.md`, `docs/experiments.csv`, and `docs/experiments/baseline-001/` including supplied metrics/configuration/provenance, training CSV and local verification. Full local revalidation was not performed.
+[4] Training evidence: `docs/history/phase-3-results.md`, `docs/experiments/experiments.csv`, and `docs/experiments/baseline-001/` including supplied metrics/configuration/provenance, training CSV and local verification. Full local revalidation was not performed.
 
-[5] Foundation evidence: `docs/phase-1.md`, environment snapshot and local output checks. Current image inference was also inspected directly.
+[5] Foundation evidence: `docs/history/phase-1.md`, environment snapshot and local output checks. Current image inference was also inspected directly.
 
-[6] Colab workflow: `docs/phase-3-colab.md`, `notebooks/PPE_Phase3_Training.ipynb` and `scripts/build_colab.py`. The returned baseline confirms completed remote training; remote execution was performed through the user's Colab session.
+[6] Colab workflow: `docs/guides/colab-training.md`, `notebooks/PPE_Phase3_Training.ipynb` and `scripts/build_colab.py`. The returned baseline confirms completed remote training; remote execution was performed through the user's Colab session.
 
 ### Publisher and technical references
 Ultralytics Construction-PPE documentation and source version context:

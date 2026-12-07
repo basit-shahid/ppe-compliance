@@ -19,8 +19,8 @@ from reportlab.platypus.tableofcontents import TableOfContents
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/project-report.md"
-TARGET = ROOT / "docs/PPE_Project_Comprehensive_Report.pdf"
+SOURCE = ROOT / "docs/report/project-report.md"
+TARGET = ROOT / "docs/report/PPE_Project_Comprehensive_Report.pdf"
 NAVY = colors.HexColor("#163631")
 TEAL = colors.HexColor("#087F6F")
 GRAY = colors.HexColor("#526370")
@@ -100,7 +100,7 @@ def decorate(canvas, document):
     canvas.line(50, 39, PAGE_WIDTH - 50, 39)
     canvas.setFont(REGULAR, 8)
     canvas.setFillColor(GRAY)
-    canvas.drawString(50, 25, "6 December 2026 | Phase 8 update; independent human-labelled evaluation pending")
+    canvas.drawString(50, 25, "7 December 2026 | Final submission; first human-labelled field check included")
     canvas.drawRightString(PAGE_WIDTH - 50, 25, str(document.page))
     canvas.restoreState()
 
@@ -143,12 +143,14 @@ def build():
     story.append(make_table([
         "| Snapshot | Position |",
         "| Implemented | Detection, worker evidence, pose-aware violations, video/camera/stream pipelines, tracking and the PPE Vision interface |",
-        "| Verified | 247 automated checks, CPU training reproduction, violation and site-condition measurements |",
-        "| Pending | Human-labelled independent evaluation on local site footage and sustained deployment measurements |",
+        "| Verified | 253 automated checks, CPU training reproduction, violation, site-condition and labelled field measurements |",
+        "| Future work | Larger two-labeller test on real site-camera footage and sustained deployment measurements |",
     ]))
-    story += [Spacer(1, 28), Paragraph("16 November 2026, updated 6 December 2026", styles["Subsection"]),
-              Paragraph("Prepared against the implemented repository and recorded verification. Development validation metrics are distinguished from independent final accuracy, which remains outstanding.", styles["ReportBody"]),
-              Paragraph("Local inference, explicit uncertainty and reviewable evidence. Team names and institutional details can be added by the project members.", styles["Caption"]), PageBreak(),
+    story += [Spacer(1, 28), Paragraph("16 November 2026, updated 7 December 2026", styles["Subsection"]),
+              Paragraph("Prepared against the implemented repository and recorded verification. Development validation metrics are distinguished from the first independent field check, which is small and labelled by one person.", styles["ReportBody"]),
+              Spacer(1, 10), Paragraph("Team", styles["Subsection"]),
+              Paragraph("Aizaz Noor &nbsp;·&nbsp; Abdul Basit Shahid &nbsp;·&nbsp; Muhammad Abdullah", styles["ReportBody"]),
+              Paragraph("Local inference, explicit uncertainty and reviewable evidence.", styles["Caption"]), PageBreak(),
               Paragraph("Contents", styles["CoverTitle"])]
     toc = TableOfContents()
     toc.levelStyles = [ParagraphStyle("ContentsEntry", fontName=REGULAR, fontSize=9.4,
