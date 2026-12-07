@@ -389,25 +389,30 @@ not a certified industrial safety system or a completed independent evaluation.
 
 ## 13. Reproduction and presentation preparation
 
-Run from the project root with Python 3.10+ for the application. Packaging scripts
-may require Python 3.11+. The checked Windows environment uses Python 3.13.
+Any Windows, macOS, Linux or Raspberry Pi machine with Python 3.10–3.13 can install the
+project with one command. The installer creates a virtual environment, installs the
+packages, downloads the released model (`model-v1.0` on GitHub) and accepts it only if
+its SHA-256 matches, then runs a smoke test:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[ui]"
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe scripts/verify_presentation.py
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+```bash
+git clone https://github.com/basit-shahid/ppe-compliance.git
+cd ppe-compliance
+bash install.sh
+.venv/bin/python scripts/verify_presentation.py
+./run-app.sh
 ```
 
-Restore trained weights to models/best.pt before rehearsal. Installation requires
-internet; runtime with local inputs/weights does not. Keep a verified exported
-video and reports as backup. Rehearse the sample, worker reasons, changed settings,
-downloads, pipeline page and validation limits before presenting.
+On Windows the install and start commands are
+`powershell -ExecutionPolicy Bypass -File install.ps1` and `.\run-app.bat`.
+
+Installation requires internet; runtime with local inputs does not. Keep a verified
+exported video and reports as backup. Rehearse the sample, worker reasons, changed
+settings, downloads, pipeline page and validation limits before presenting. The user
+guide, team testing guide and developer guide are in docs/guides/.
 
 The documentation pack contains docs/technical/pipeline.md for architecture,
 docs/technical/code-walkthrough.md for code/viva preparation, docs/guides/presentation-guide.md for
-the demo script and recovery steps, docs/history/final-audit.md for findings, and
+the demo script and recovery steps, and
 docs/report/submission-slides.md for slide content and speaker notes. Phase 8 is documented
 in docs/technical/pose-aware-compliance.md and docs/guides/local-site-testing.md, with evidence in
 docs/experiments/.
