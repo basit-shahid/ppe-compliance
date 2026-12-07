@@ -8,7 +8,8 @@ covering data, training, worker-level PPE checks, video and final evaluation.
 image/video/camera pipelines, worker evidence, tracking, regression checks and
 current documentation are implemented. **Phase 8 (December 2026)** adds automatic,
 pose-aware violation detection and local site-condition testing with measured results.
-Independent human-labelled evaluation is still pending. Geometry
+A first independent check on 62 human-labelled workers in real Pakistani photos is done
+([results](docs/experiments/field-wikimedia-pakistan/)); a larger site-camera test is future work. Geometry
 matches and model detections do not establish wearing state or workplace safety.
 
 [Project report (PDF)](docs/PPE_Project_Comprehensive_Report.pdf) ·
@@ -84,9 +85,12 @@ it to 66.2%. Night alarms should be treated as "check the footage".
 
 **Real Pakistani photos** ([details](docs/experiments/field-wikimedia-pakistan/)):
 69 freely licensed Wikimedia Commons photos of construction in Pakistan gave 62
-boxed workers: 13 potential violations, 1 PPE detected, 48 review (mostly distant).
-An informal visual check found the decisive outputs plausible and no cap or turban
-mistaken for a helmet; no accuracy is claimed until two people label the sheet.
+boxed workers. A team member labelled every worker blind to the model's answers.
+For the 20 workers close enough to judge, the system caught **12 of 16 real violations
+(75%)**, **12 of its 13 alarms were correct (92%)**, and **no worker without PPE was
+marked green**. All 42 distant workers went to review by design, and 58 distant or
+hidden people were not boxed at all. One labeller and a small, scenic sample: a first
+independent check, not a final accuracy figure.
 
 **Speed.** The field run processed 4.3 still images/s including the pose model and
 annotation (Intel Core i7-7600U CPU, 640 px input, no GPU).
@@ -170,7 +174,7 @@ using **799 training and 200 validation images**.
 
 These are development measurements, not overall real-world accuracy. Helmet recall
 is weakest (76.53%). Recurring/generated scenes limit validation independence.
-An independent real-camera test set and sustained deployment benchmarks are pending.
+A larger independent real-camera test set and sustained deployment benchmarks remain future work.
 See [training review](docs/phase-3-results.md), [experiment log](docs/experiments.csv)
 and [baseline evidence](docs/experiments/baseline-001/).
 
@@ -405,7 +409,7 @@ laptop setup-verification command.
 | 4 | Worker/PPE association and image statuses | Image baseline implemented and checked |
 | 5 | Recorded video, speed measurement and webcam integration | Baseline checked; short CPU/camera measurements recorded |
 | 6 | Streamlit image/video interface and native camera monitor | Implemented and checked |
-| 7 | Independent evaluation, report and presentation | Runner, field-test workflow and report ready; first real Pakistani photo check done; human-labelled independent test pending |
+| 7 | Independent evaluation, report and presentation | Runner, field-test workflow and report ready; 62 real Pakistani workers human-labelled and scored; two-labeller site test is future work |
 | 8 | Pose-aware automatic violations, local-condition testing, CPU reproduction | Implemented, tested and measured; see [Phase 8 results](#phase-8-results-december-2026) |
 
 Assessment statuses: **PPE detected**, **potential violation**, **review required**.

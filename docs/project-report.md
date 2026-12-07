@@ -1,11 +1,12 @@
 # PPE Vision: Worker PPE Detection and Evidence Review
 
-Final implementation report. Status: 16 November 2026, updated 6 December 2026
+Final implementation report. Status: 16 November 2026, updated 7 December 2026
 with Phase 8 (pose-aware violations and local site-condition testing).
 
 This report documents the implemented software and recorded development evidence.
-Independent final accuracy evaluation remains pending suitable human-reviewed
-real-camera data. Team names and institutional details are intentionally left
+A first independent check on 62 human-labelled workers in real Pakistani photos is
+reported in Section 11; a larger, two-labeller test on real site-camera footage remains
+future work. Team names and institutional details are intentionally left
 for the project members to supply.
 
 ## 1. Abstract and project objectives
@@ -43,8 +44,8 @@ sustained deployment speed are evaluation objectives still requiring new data.
 | Frontend | PPE Vision inspection workspace, comparison, worker evidence, guides and validation page |
 | Automatic violations (Phase 8) | Pose-keypoint head/torso visibility, confirmed over repeated frames, violation snapshots and event log |
 | Local-condition testing (Phase 8) | Phone/CCTV stream input, simulated site-condition benchmark, field-test labelling and scoring workflow |
-| Software checks | 247 automated unit, integration and UI tests plus real-model smoke verification |
-| Independent evaluation | Runner and field-test workflow implemented; first real Pakistani photo check done; human-labelled independent results pending |
+| Software checks | 253 automated unit, integration and UI tests plus real-model smoke verification |
+| Independent evaluation | Field-test workflow implemented; 62 real Pakistani workers labelled and scored (near: 75% of violations caught, 92% of alarms correct); two-labeller site test remains future work |
 
 No restricted-zone model, face identification, equipment certification check or
 autonomous enforcement system is claimed. Runtime inference uses local weights,
@@ -341,11 +342,24 @@ person.
 
 No public PPE dataset from Pakistani sites was found. As a first real-image check, 69
 freely licensed Wikimedia Commons photos of construction in Pakistan were processed:
-62 workers were boxed, 13 reported as potential violations, 1 as PPE detected and 48
-as review, mostly distant people in wide scenes. An informal visual check found the
-decisive outputs plausible and no cap or turban taken for a helmet. No accuracy is
-claimed until two team members label the worker sheet. The run processed 4.3 still
-images per second including the pose model (Intel Core i7-7600U CPU, 640-pixel input).
+62 workers were boxed. A team member then labelled every boxed worker (helmet and vest:
+yes, no or unclear) on a page that hid the model's answers, and counted the people
+without a box.
+
+| Workers | Count | Correct status | Real violations caught | Alarms correct | Violations shown green |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Near (at least 80 px tall at model input) | 20 | 75% | 12 of 16 (75%) | 12 of 13 (92%) | 0 |
+| Far | 42 | 26% | 0 of 31 (sent to review) | no alarms | 0 |
+| All | 62 | 41.9% | 12 of 47 (25.5%) | 12 of 13 (92.3%) | 0 |
+
+No worker without PPE was marked green, which is the most dangerous error. The single
+false alarm was a fully equipped worker cut off at the image edge. Distant workers went
+to review as designed, but the labeller also counted 58 people the detector did not box
+(detection recall 51.7%), almost all small figures in wide scenic photos. The sample is
+small, was labelled by one person and contains only two workers wearing both items, so
+it is a first independent check on local scenes rather than a final accuracy figure.
+The run processed 4.3 still images per second including the pose model (Intel Core
+i7-7600U CPU, 640-pixel input).
 
 ## 12. Final evaluation plan and limitations
 

@@ -59,7 +59,7 @@ def build():
             raise ValueError(f'Slide {index} content overflows; shorten the source bullets')
         document.setFillColor(colors.HexColor('#536B64'))
         document.setFont(REGULAR, 10)
-        document.drawString(54, 27, 'Development prototype | Independent evaluation pending')
+        document.drawString(54, 27, 'Semester prototype | Decision support for supervisors')
         document.drawRightString(WIDTH-45, 27, f'{index:02d} / {len(slides):02d}')
         document.showPage()
     document.save()

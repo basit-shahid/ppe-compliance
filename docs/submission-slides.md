@@ -29,7 +29,7 @@ still fail the worker's head-region check. Explain this example in one sentence.
 - Three prepared labels: person, helmet, vest.
 - YOLO11 nano; 30 epochs; image size 640; batch 8; seed 42; Colab T4.
 - Reproduced on a laptop CPU: mAP@0.5 90.2% vs 90.1%.
-- Independent human-labelled test scenes remain pending.
+- First independent check: 62 real Pakistani workers labelled by the team.
 
 Speaker note: Credit Ultralytics and distinguish our data preparation, fine-tuning
 and application logic from the pretrained YOLO architecture. Mention recurring
@@ -99,17 +99,18 @@ These are development results because validation shares scenes with training.
 
 - Cheap CCTV, WhatsApp, dust, sun, low light, blur: under 5 points lost.
 - Night CCTV: mAP@0.5 falls from 90.2% to 52.5%; alarms need human checking.
-- 69 real Pakistani photos: 13 violations, 1 PPE, 48 review.
-- No turban or cap taken for a helmet in the visual check.
+- 62 labelled Pakistani workers: 12 of 13 alarms correct, 75% caught (near).
+- No worker without PPE shown green; distant workers go to review.
 
 Speaker note: The first two bullets are simulated degradations of validation
-images. The photos are freely licensed Wikimedia Commons images; the check is
-informal until two team members label the worker sheet, so do not quote it as
-accuracy. Distant workers go to review by design.
+images. The photos are freely licensed Wikimedia Commons images, labelled by one
+team member without seeing the model's answers. It is a small first check: 20 near
+workers, mostly scenic photos, one labeller. Distant workers go to review by design,
+and many very small background people were not boxed.
 
 ## 10. Reliability and verification
 
-- 247 automated tests: geometry, pose rules, tracking, failure cleanup.
+- 253 automated tests: geometry, pose rules, tracking, failure cleanup.
 - UI checks cover navigation, uploads, retained results and launch settings.
 - Actual CPU weights pass image and H.264 video integrity smoke checks.
 - Oversized/corrupt inputs and missing outputs produce actionable errors.

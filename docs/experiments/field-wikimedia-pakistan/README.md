@@ -26,7 +26,43 @@ Model: final `best.pt` of [baseline-002-cpu](../baseline-002-cpu/), pose-aware r
 | ---: | ---: | ---: | ---: | ---: |
 | 67 | 62 | 1 | 48 | 13 |
 
-## Informal visual check (not human ground truth)
+## Human-labelled score (7 December 2026)
+
+One team member labelled every boxed worker (helmet and vest: yes / no / unclear) and
+counted unboxed workers per photo, using the blind page from
+`python scripts/field_test.py label` (model verdicts hidden). Then:
+
+```bash
+python scripts/field_test.py score --run outputs/field/wikimedia-pakistan
+```
+
+Labels: [labelled-workers.csv](labelled-workers.csv), [labelled-frames.csv](labelled-frames.csv).
+Full output: [score.md](score.md), [score.json](score.json). "Near" uses the same rule
+as the validation check: worker at least 80 px tall at the 640 px model input.
+
+| Workers | Count | Correct status | Real violations caught | Violation alarms correct | Violations shown green |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Near | 20 | 15 (75%) | 12 of 16 (75%) | 12 of 13 (92%) | 0 |
+| Far | 42 | 11 (26%) | 0 of 31 (all sent to review) | no alarms | 0 |
+| All | 62 | 26 (41.9%) | 12 of 47 (25.5%) | 12 of 13 (92.3%) | 0 |
+
+- **No worker without PPE was marked green.** This is the most dangerous error.
+- The only false alarm: a worker wearing a helmet and a vest but cut off at the image
+  edge (F0056 W4). The vest was not matched, so the system called it a violation.
+- 4 near violations went to review instead of being flagged. All 31 far violations went
+  to review, which is the designed behaviour for distant workers.
+- Worker detection: 62 people were boxed and the labeller counted 58 more without a box
+  (detection recall 51.7%). Almost all were small, distant or partly hidden people in wide
+  scenic photos.
+- Confusion matrix (truth by system): violation was reported as violation 12 times and as
+  review 35 times; review stayed review 13 of 13 times; PPE detected was reported as PPE
+  detected once and as violation once.
+
+Limits of this score: one labeller, not two; 62 workers is a small sample; the photos are
+documentary and scenic shots rather than site cameras, and only 2 labelled workers wear
+both a helmet and a vest. Treat it as a first independent check on local scenes, not a final accuracy figure.
+
+## Earlier informal visual check
 
 The annotated images were inspected visually during development; this is **not** the
 independent two-person labelling that `field_test.py score` expects.
@@ -50,10 +86,7 @@ independent two-person labelling that `field_test.py score` expects.
 
 - Small and biased sample: Commons photos are mostly wide scenic or documentary shots,
   rarely CCTV, night or close-up compliance views, and almost no workers wear PPE.
-- Without human labels no accuracy, precision or recall is claimed here. To score it,
-  two team members label the workers (easiest: `python scripts/field_test.py label --run
-  outputs/field/wikimedia-pakistan`, then open `label.html`), or fill `true_helmet`/`true_vest`
-  in `workers.csv` and `missed_workers` in `frames.csv` by hand, then run
-  `python scripts/field_test.py score --run outputs/field/wikimedia-pakistan`.
+- Labelled by one person. A second, independent labeller would show how consistent the
+  labels are; disagreements would then be resolved before rescoring.
 - Real site visits (phone, WhatsApp, DVR) remain necessary; see
   [../../local-site-testing.md](../../local-site-testing.md).
