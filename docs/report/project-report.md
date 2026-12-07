@@ -6,8 +6,9 @@ with Phase 8 (pose-aware violations and local site-condition testing).
 This report documents the implemented software and recorded development evidence.
 A first independent check on 62 human-labelled workers in real Pakistani photos is
 reported in Section 11; a larger, two-labeller test on real site-camera footage remains
-future work. Team names and institutional details are intentionally left
-for the project members to supply.
+future work.
+
+**Team:** Aizaz Noor, Abdul Basit Shahid and Muhammad Abdullah.
 
 ## 1. Abstract and project objectives
 
@@ -69,7 +70,7 @@ limit the claims supported by this development source. Randomly selecting more
 nearby frames from the same scenes would not establish independence.
 
 Dataset/sample attribution and publisher-stated CC BY 4.0 image/annotation terms
-are recorded in docs/dataset-attribution.md. Software/model licensing is a separate
+are recorded in docs/technical/dataset-attribution.md. Software/model licensing is a separate
 distribution consideration. The included UI sample is an unmodified development
 validation image; overlays are generated on a copy.
 
@@ -244,7 +245,7 @@ The camera is attached to the app host, not a remote visitor's device. Browser
 refresh, source playback and AI inference have distinct rates. Optional native
 windows retain Q/Esc and Tab controls.
 
-![PPE Vision inspection workspace](assets/ppe-vision-workspace.png)
+![PPE Vision inspection workspace](../assets/ppe-vision-workspace.png)
 
 ## 9. Reliability and error handling
 
@@ -382,7 +383,7 @@ judged, night CCTV is unreliable, and the pose model is trained on everyday peop
 so heavy clothing or unusual angles push workers to review. Keypoints show that a
 region is visible, not that equipment is worn correctly. Labelled footage from local
 sites (phone, WhatsApp and DVR) is the next evaluation step; the field-test workflow
-in docs/local-site-testing.md is ready for it.
+in docs/guides/local-site-testing.md is ready for it.
 The work is ready for a software demonstration with these limits stated. It is
 not a certified industrial safety system or a completed independent evaluation.
 
@@ -404,13 +405,13 @@ internet; runtime with local inputs/weights does not. Keep a verified exported
 video and reports as backup. Rehearse the sample, worker reasons, changed settings,
 downloads, pipeline page and validation limits before presenting.
 
-The documentation pack contains docs/pipeline.md for architecture,
-docs/code-walkthrough.md for code/viva preparation, docs/presentation-guide.md for
-the demo script and recovery steps, docs/final-audit.md for findings, and
-docs/submission-slides.md for slide content and speaker notes. Phase 8 is documented
-in docs/pose-aware-compliance.md and docs/local-site-testing.md, with evidence in
+The documentation pack contains docs/technical/pipeline.md for architecture,
+docs/technical/code-walkthrough.md for code/viva preparation, docs/guides/presentation-guide.md for
+the demo script and recovery steps, docs/history/final-audit.md for findings, and
+docs/report/submission-slides.md for slide content and speaker notes. Phase 8 is documented
+in docs/technical/pose-aware-compliance.md and docs/guides/local-site-testing.md, with evidence in
 docs/experiments/.
 
 The prior Phase 3 report source is preserved in
-docs/archive/phase-3-project-report.md as historical material. The current report
+docs/history/phase-3-project-report.md as historical material. The current report
 supersedes its implementation status; baseline metrics remain unchanged.

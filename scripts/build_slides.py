@@ -25,9 +25,9 @@ def paragraph(document, text, x, y, width, style):
 
 
 def build():
-    source = (ROOT/'docs/submission-slides.md').read_text(encoding='utf-8')
+    source = (ROOT/'docs/report/submission-slides.md').read_text(encoding='utf-8')
     slides = re.split(r'^## ', source, flags=re.MULTILINE)[1:]
-    destination = ROOT/'docs/PPE_Presentation.pdf'
+    destination = ROOT/'docs/report/PPE_Presentation.pdf'
     document = canvas.Canvas(str(destination), pagesize=(WIDTH, HEIGHT))
     document.setTitle('PPE Vision | Presentation')
     document.setAuthor('PPE Compliance Project Team')

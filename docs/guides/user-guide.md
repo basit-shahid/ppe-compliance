@@ -18,8 +18,8 @@ the app.
 | Memory and disk | 4 GB RAM, 3 GB free disk | An NVIDIA GPU install needs about 5 GB more |
 | Python | 3.10, 3.11, 3.12 or 3.13 | The installer tells you if it is missing |
 | Git | Any recent version | Or download the ZIP from GitHub instead |
-| Model file | `best.pt`, about 5.5 MB | Not in Git; get it from a teammate |
-| Internet | Only for installing and the first pose-model download (6 MB) | Afterwards everything runs offline on your computer |
+| Model file | `best.pt`, about 5.5 MB | Downloaded automatically by the installer from the GitHub release |
+| Internet | Only for installing (packages, the model and the 6 MB pose model) | Afterwards everything runs offline on your computer |
 
 Install the missing pieces first:
 
@@ -32,21 +32,21 @@ Install the missing pieces first:
 
 ## 2. Install with one command
 
-Put `best.pt` somewhere you can find it, such as your Downloads folder. Then run
-the command for your system. It downloads the code, creates a private Python
-environment in `.venv`, installs everything, copies the model and checks that it
-runs.
+Run the command for your system. It downloads the code, creates a private Python
+environment in `.venv`, installs everything, downloads the trained model from the
+[project release](https://github.com/basit-shahid/ppe-compliance/releases/tag/model-v1.0),
+checks its fingerprint and makes sure it runs.
 
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/basit-shahid/ppe-compliance.git; cd ppe-compliance; powershell -ExecutionPolicy Bypass -File install.ps1 --weights "$HOME\Downloads\best.pt"
+git clone https://github.com/basit-shahid/ppe-compliance.git; cd ppe-compliance; powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 **macOS, Linux and Raspberry Pi (Terminal):**
 
 ```bash
-git clone https://github.com/basit-shahid/ppe-compliance.git && cd ppe-compliance && bash install.sh --weights ~/Downloads/best.pt
+git clone https://github.com/basit-shahid/ppe-compliance.git && cd ppe-compliance && bash install.sh
 ```
 
 Without Git, download the ZIP from GitHub (**Code > Download ZIP**) and extract
@@ -68,8 +68,9 @@ Add these to the end of the install command:
 
 | Option | Use it when |
 | --- | --- |
-| `--weights PATH` | You have the trained `best.pt`. It is copied to `models/best.pt`, and any existing file is kept as `best.previous.pt`. |
-| `--weights-url URL` | The team has shared `best.pt` at a direct download link. |
+| `--weights PATH` | You already have `best.pt` (for example, offline). It is copied to `models/best.pt`, and any existing file is kept as `best.previous.pt`. |
+| `--weights-url URL` | You want to download a different model file. |
+| `--no-download` | You are offline and will copy `models/best.pt` yourself. |
 | `--torch cpu` / `--torch gpu` | You want to choose the PyTorch build. By default, Linux gets the smaller CPU build unless an NVIDIA GPU is found. |
 | `--extras ui,analysis` | You also want the evaluation and plotting tools (`analysis`), or `docs` to rebuild the PDFs. |
 | `--skip-pose` | You are offline. The pose model downloads the first time it is needed. |
@@ -79,8 +80,9 @@ The installer is safe to run again. It keeps what is already installed and only
 adds what is missing. To update later, run `git pull` and then the same install
 command.
 
-The installer prints which model you have. `baseline-002-cpu` matches the
-report's numbers exactly. `baseline-001` gives very close results.
+The installer prints which model you have. `baseline-002-cpu` (the released
+`best.pt`) matches the report's numbers exactly. `baseline-001` (Basit's original
+Colab model, `best-baseline-001.pt` in the release) gives very close results.
 
 ## 3. Start the app
 
@@ -193,7 +195,7 @@ use the address it shows, with the phone and the computer on the same Wi-Fi.
 | **Review required** (amber) | The worker is too small, far away, hidden, blurred or ambiguous | A person checks the image |
 | **Potential violation** (red) | Head or torso clearly visible, but no helmet or vest matched | A supervisor confirms before acting |
 
-Known limits, measured in the [project report](PPE_Project_Comprehensive_Report.pdf):
+Known limits, measured in the [project report](../report/PPE_Project_Comprehensive_Report.pdf):
 
 - **Distance:** workers smaller than about 80 pixels tall in the model input
   are sent to review by design.
@@ -220,7 +222,7 @@ Known limits, measured in the [project report](PPE_Project_Comprehensive_Report.
 | `running scripts is disabled` (Windows) | Use the exact `powershell -ExecutionPolicy Bypass -File install.ps1` command, or double-click `install.bat` |
 | `could not create .venv` (Linux) | `sudo apt install python3-venv` |
 | `libGL.so.1: cannot open shared object file` | `sudo apt install libgl1 libglib2.0-0` |
-| `PPE model is missing` in the app | Copy `best.pt` to `models/best.pt`, or rerun the installer with `--weights` |
+| `PPE model is missing` in the app | Rerun the installer, or download `best.pt` from the [release](https://github.com/basit-shahid/ppe-compliance/releases/tag/model-v1.0) into `models/` |
 | Pose model download fails | Connect to the internet once, or turn off *Automatic violation detection* |
 | Everything shows *review required* | Workers are too small or far away. Use a closer photo, the **Detail** profile, or turn on automatic violation detection. |
 | Camera is black or will not open | Close other apps using the camera and try indexes 0, 1, 2. On macOS, allow camera access for Terminal in *System Settings > Privacy*. |
@@ -229,4 +231,4 @@ Known limits, measured in the [project report](PPE_Project_Comprehensive_Report.
 | Port 8501 already in use | Stop the other app, or use another port: `PPE_PORT=8502 ./run-app.sh` (Windows: `$env:PPE_PORT=8502; .\run-app.ps1`) |
 
 For developer checks (tests, reproducing numbers, field tests), see the
-[testing guide](testing-guide.md).
+[testing guide](team-testing-guide.md).

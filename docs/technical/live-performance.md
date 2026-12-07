@@ -106,7 +106,7 @@ time, so those rates are not a controlled before/after comparison.
 An additional five-assessment physical-camera recording produced five decodable
 MP4 frames and five matching JSONL rows with strictly increasing capture sequences.
 No camera media was copied into documentation. Summaries and readback evidence:
-[live-performance evidence](experiments/live-performance/verification.json).
+[live-performance evidence](../experiments/live-performance/verification.json).
 
 A smaller input can miss small helmets. Latest-frame capture reduces application
 queueing, not neural-network compute time; faster display must not be reported
@@ -129,7 +129,7 @@ shutdown reporting. Actual camera preview and optional recording were also check
 
 Source, tests and compact verification reports are part of the repository update.
 Device-specific configuration, weights and camera/video media remain local.
-Current details are in `docs/project-status.md`;
+Current details are in `docs/history/project-status.md`;
 the earlier comprehensive PDF remains a historical Phase 3 snapshot.
 
 ## Recorded-video review

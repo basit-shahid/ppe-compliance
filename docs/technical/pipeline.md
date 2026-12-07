@@ -2,7 +2,7 @@
 
 This is the current implementation guide for **PPE Vision**, reviewed on
 16 November 2026. Start with this document, then read the
-[code walkthrough](code-walkthrough.md) and [demo guide](presentation-guide.md).
+[code walkthrough](code-walkthrough.md) and [demo guide](../guides/presentation-guide.md).
 
 ## 1. Purpose and system boundary
 
@@ -141,7 +141,7 @@ model. Changing the input size can change both detection quality and these gates
 The UI does not silently infer head/torso visibility. Without human visibility
 input, missing PPE defaults to **review required**. Potential violations can be
 produced by `ppe assess --visibility reviewed.json`; the file must match the exact
-source SHA-256, worker IDs and current boxes. See [image rules](phase-4.md).
+source SHA-256, worker IDs and current boxes. See [image rules](../history/phase-4.md).
 
 The decision priority is **warning → review**, otherwise **visible missing
 item → potential violation**, otherwise **both matches → PPE detected**.

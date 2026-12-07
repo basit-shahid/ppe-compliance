@@ -74,7 +74,7 @@ if page == 'Validation':
 st.markdown('''<div class="steps"><span><b>01</b> Select a source</span><span><b>02</b> Analyze visible PPE</span>
     <span><b>03</b> Review & export</span></div>''', unsafe_allow_html=True)
 if not WEIGHTS.is_file():
-    st.error('PPE model is missing. Add trained weights at models/best.pt. See docs/phase-3-colab.md for setup.')
+    st.error('PPE model is missing. Rerun the installer (install.sh / install.ps1) or download best.pt from the GitHub release into models/. See docs/guides/user-guide.md.')
     st.stop()
 
 if mode == 'Live camera':

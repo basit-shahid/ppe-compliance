@@ -9,7 +9,8 @@ Steps:
   2. install PyTorch (CPU build on Linux without an NVIDIA GPU, to avoid a
      ~2 GB CUDA download on laptops and small boards)
   3. install this project with the web-app extras
-  4. put the PPE detector weights at models/best.pt and check their SHA-256
+  4. put the PPE detector weights at models/best.pt (copied with --weights, or
+     downloaded from the project's GitHub Release) and check their SHA-256
   5. download the pose model used for automatic visibility checks
   6. smoke-test: load the detector and run it on a blank frame
   7. optionally run the unit tests
@@ -36,6 +37,9 @@ KNOWN_WEIGHTS = {
         "baseline-001 Colab model (results very close, not identical)",
 }
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
+# Published model (GitHub Release). Downloads from here must match this hash.
+RELEASE_WEIGHTS_URL = "https://github.com/basit-shahid/ppe-compliance/releases/download/model-v1.0/best.pt"
+RELEASE_WEIGHTS_SHA256 = "c3b777f721e770ed85cf1a7477183c9f79e781c57c6ab3b6ce7beeb06c6c45d5"
 
 
 def say(message: str) -> None:
@@ -106,19 +110,33 @@ def place_weights(weights: str | None, weights_url: str | None) -> bool:
         if WEIGHTS.exists():
             print("    models/best.pt already exists; not downloading again.")
         else:
-            temporary = WEIGHTS.with_suffix(".download")
-            print(f"    Downloading detector weights from {weights_url}")
-            urllib.request.urlretrieve(weights_url, temporary)  # noqa: S310 - URL given by the user
-            temporary.replace(WEIGHTS)
+            download_weights(weights_url)
     if not WEIGHTS.exists():
         print("    WARNING: models/best.pt is missing. The app cannot analyse anything without it.\n"
-              "    Ask a teammate for best.pt (about 5.5 MB), then rerun the installer with\n"
-              "    --weights PATH/TO/best.pt  (or copy it to models/best.pt yourself).")
+              f"    Download best.pt (about 5.5 MB) from {RELEASE_WEIGHTS_URL}\n"
+              "    and rerun the installer with --weights PATH/TO/best.pt (or copy it to models/best.pt).")
         return False
     digest = sha256(WEIGHTS)
     label = KNOWN_WEIGHTS.get(digest, "unknown file: not one of the documented models")
     print(f"    models/best.pt  sha256 {digest[:12]}...  ({label})")
     return True
+
+
+def download_weights(url: str) -> None:
+    """Download to a temporary file; keep it only if complete (and, for the release, hash-checked)."""
+    temporary = WEIGHTS.with_suffix(".download")
+    print(f"    Downloading detector weights from {url}")
+    try:
+        urllib.request.urlretrieve(url, temporary)  # noqa: S310 - project release or user-given URL
+    except OSError as error:
+        temporary.unlink(missing_ok=True)
+        print(f"    WARNING: download failed ({error}).")
+        return
+    if url == RELEASE_WEIGHTS_URL and sha256(temporary) != RELEASE_WEIGHTS_SHA256:
+        temporary.unlink(missing_ok=True)
+        print("    WARNING: the downloaded file does not match the published SHA-256; it was deleted.")
+        return
+    temporary.replace(WEIGHTS)
 
 
 def fetch_pose_model() -> None:
@@ -145,8 +163,11 @@ def smoke_test() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--weights", help="path to a trained best.pt to copy into models/")
-    parser.add_argument("--weights-url", default=os.environ.get("PPE_WEIGHTS_URL"),
-                        help="download best.pt from this URL if models/best.pt is missing (env PPE_WEIGHTS_URL)")
+    parser.add_argument("--weights-url", default=os.environ.get("PPE_WEIGHTS_URL", RELEASE_WEIGHTS_URL),
+                        help="where to download best.pt if models/best.pt is missing "
+                             "(default: the project's GitHub Release; env PPE_WEIGHTS_URL)")
+    parser.add_argument("--no-download", action="store_true",
+                        help="never download weights (offline install; use --weights or copy models/best.pt)")
     parser.add_argument("--torch", choices=["auto", "cpu", "gpu"], default="auto",
                         help="PyTorch build: auto (default) picks CPU unless an NVIDIA GPU is found")
     parser.add_argument("--extras", default="ui",
@@ -168,7 +189,7 @@ def main() -> int:
     extras = ",".join(part.strip() for part in args.extras.split(",") if part.strip())
     pip("install", "-e", f".[{extras}]" if extras else ".")
     say("Step 4/6  Detector weights")
-    have_weights = place_weights(args.weights, args.weights_url)
+    have_weights = place_weights(args.weights, None if args.no_download else args.weights_url)
     say("Step 5/6  Pose model")
     if args.skip_pose:
         print("    Skipped (--skip-pose). It downloads automatically on first use.")
@@ -194,7 +215,7 @@ def main() -> int:
     print(f"  Start the web app:   {run_app}")
     print(f"  Phones on the same Wi-Fi:  {run_app} --lan")
     print(f"  Command line help:   {ppe} --help")
-    print("  User guide:          docs/user-guide.md")
+    print("  User guide:          docs/guides/user-guide.md")
     return 0
 
 

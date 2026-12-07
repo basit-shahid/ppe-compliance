@@ -19,8 +19,8 @@ from reportlab.platypus.tableofcontents import TableOfContents
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/project-report.md"
-TARGET = ROOT / "docs/PPE_Project_Comprehensive_Report.pdf"
+SOURCE = ROOT / "docs/report/project-report.md"
+TARGET = ROOT / "docs/report/PPE_Project_Comprehensive_Report.pdf"
 NAVY = colors.HexColor("#163631")
 TEAL = colors.HexColor("#087F6F")
 GRAY = colors.HexColor("#526370")
@@ -148,7 +148,9 @@ def build():
     ]))
     story += [Spacer(1, 28), Paragraph("16 November 2026, updated 7 December 2026", styles["Subsection"]),
               Paragraph("Prepared against the implemented repository and recorded verification. Development validation metrics are distinguished from the first independent field check, which is small and labelled by one person.", styles["ReportBody"]),
-              Paragraph("Local inference, explicit uncertainty and reviewable evidence. Team names and institutional details can be added by the project members.", styles["Caption"]), PageBreak(),
+              Spacer(1, 10), Paragraph("Team", styles["Subsection"]),
+              Paragraph("Aizaz Noor &nbsp;·&nbsp; Abdul Basit Shahid &nbsp;·&nbsp; Muhammad Abdullah", styles["ReportBody"]),
+              Paragraph("Local inference, explicit uncertainty and reviewable evidence.", styles["Caption"]), PageBreak(),
               Paragraph("Contents", styles["CoverTitle"])]
     toc = TableOfContents()
     toc.levelStyles = [ParagraphStyle("ContentsEntry", fontName=REGULAR, fontSize=9.4,

@@ -78,6 +78,6 @@ The earlier simple 640x480 preview reached 25.9 display updates/s and 8.8 AI
 assessments/s in a separate short run. Higher source resolution and the dashboard
 cost CPU time; display speed must not be reported as detector speed.
 
-Compact evidence is in [tracking/UI verification](experiments/tracking-ui/verification.json).
+Compact evidence is in [tracking/UI verification](../experiments/tracking-ui/verification.json).
 Reusable source, tests and compact evidence are included in the repository update;
 camera media and device-specific settings remain local.

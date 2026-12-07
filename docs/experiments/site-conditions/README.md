@@ -30,4 +30,4 @@ validation mAP50 0.902).
   missing helmets still caught and 9.7% false helmet violations.
 
 These are simulations of a foreign dataset, not real local footage. Confirm them with
-`scripts/field_test.py` (see [../../local-site-testing.md](../../local-site-testing.md)).
+`scripts/field_test.py` (see [../../local-site-testing.md](../../guides/local-site-testing.md)).

@@ -1,50 +1,32 @@
 # Experiment evidence
 
-`../experiments.csv` indexes recorded experiments. `baseline-001/` preserves:
+Each folder holds the configuration, metrics and verification files behind a reported
+result. Training runs are listed in [experiments.csv](experiments.csv). Weights, videos
+and full output folders stay local (ignored by Git); only compact evidence is versioned.
+Some files contain historical machine paths: they are records, not configuration.
 
-- `args.yaml`: original Colab training configuration, including historical paths.
-- `results.csv`: original per-epoch training measurements.
-- `validation-metrics.json`: separately reported final validation metrics.
-- `provenance.json`: hardware, versions, class mapping and input hashes.
-- `dataset-audit.json`: preparation audit returned from Colab.
-- `environment-colab.txt`: historical installed package snapshot.
-- `local-verification.json`: weight/archive fingerprints and CPU integration checks.
+## Headline results (used in the README and report)
 
-These are original compact evidence files, not current machine configuration.
-Weights, full exports and routine images remain in ignored local artifact folders.
-Interpretation and caveats are in [the training review](../phase-3-results.md).
+| Folder | What it shows |
+| --- | --- |
+| [baseline-001/](baseline-001/) | Original YOLO11n training on Colab T4 (30 epochs): mAP@0.5 90.1%, provenance, Colab environment. Interpreted in [phase-3 results](../history/phase-3-results.md) |
+| [baseline-002-cpu/](baseline-002-cpu/README.md) | Same training reproduced on a laptop CPU: mAP@0.5 90.2%. This is the released `best.pt` |
+| [pose-aware/](pose-aware/README.md) | Worker-level violation check, original vs pose-aware rules (near helmet 85.0% caught, 98.8% of alarms correct); [baseline-001 model comparison](pose-aware/baseline-001-model/README.md) |
+| [site-conditions/](site-conditions/README.md) | Nine simulated Pakistani site conditions (CCTV, WhatsApp, dust, sun, night) |
+| [field-wikimedia-pakistan/](field-wikimedia-pakistan/README.md) | 62 human-labelled workers in real Pakistani photos: labels, score and photo attribution |
+| [final-readiness/](final-readiness/README.md) | End-to-end rehearsals (`verify_presentation.py`) up to the 7 December 2026 submission check |
 
-`phase-4/local-checks.json` records the selected model hash and four image-rule
-integration checks on development examples. It is not another training run or an
-independent worker-level evaluation. See [Phase 4](../phase-4.md).
+## Supporting engineering checks
 
-`phase-5/` preserves original summaries for the synthetic recorded sequence and
-two bounded camera checks, fixture provenance, and verification metadata. Camera
-media remains ignored/local. Rates describe short runs with cold-start effects,
-not sustained deployment speed. See [Phase 5](../phase-5.md).
+| Folder | What it shows |
+| --- | --- |
+| [phase-4/](phase-4/) | Image-rule integration checks with the selected model ([notes](../history/phase-4.md)) |
+| [phase-5/](phase-5/) | Short recorded-video and camera runs; cold-start speeds, not sustained performance ([notes](../history/phase-5.md)) |
+| [live-performance/](live-performance/) | Low-latency camera mode: preview rate, assessment rate and result age ([guide](../technical/live-performance.md)) |
+| [tracking-ui/](tracking-ui/) | Tracked video readback and HD dashboard checks ([guide](../technical/tracking-ui.md)) |
+| [quality-ui/](quality-ui/verification.json) | Interface interactions, real-model exports and browser H.264 playback |
+| [colab-video/](colab-video/) | Colab CPU-vs-GPU video benchmark: [T4 result review](colab-video/gpu-results-review.md), [improvements](colab-video/prioritized-improvements.md), [lag follow-up](colab-video/recorded-video-lag.md), [player motion](colab-video/finished-player-motion.md) |
 
-`live-performance/` contains local short-run preview and optional recording
-summaries, plus readback verification. Preview-update rate, assessment rate and
-application result age are distinct metrics; these are not independent PPE
-accuracy or a controlled A/B performance benchmark. Camera media stays local.
-
-`tracking-ui/` contains local tracked-video readback and short HD dashboard checks.
-No natural-motion accuracy or sustained performance claim is made.
-
-- [Interface and quality verification](quality-ui/verification.json): UI interactions, real-model exports, browser H.264 playback, renderer microbenchmark and unavailable camera check (2026-11-15).
-
-- [Colab video preparation](colab-video/verification.json): verified current source/model bundle, generated notebook, CPU exports and timing checks. Colab GPU execution remains pending.
-
-- [Uploaded T4 result review](colab-video/gpu-results-review.md): 51.6 FPS detector calls versus 3.69 FPS complete processing; hash/render/export bottlenecks and cropped-worker vest association findings.
-
-- [Prioritized video improvements](colab-video/prioritized-improvements.md): single H.264 export, display-sized drawing, unchanged source evidence and targeted cropped-worker association fixes, with a same-device comparison workflow.
-
-- [Recorded-video lag follow-up](colab-video/recorded-video-lag.md): 1080p analysis mode, easier H.264 decoding/seeking, resolution comparison and verified 270-frame playback cadence.
-
-- [Finished-player motion investigation](colab-video/finished-player-motion.md): source/export optical-flow alignment, actual visible-browser delivery tests, in-app frame counters and paced terminal review.
-
-- [Recorded live review](../recorded-live-review.md): native source-paced playback with selected-frame AI; full 270-frame ordering, unmodified source-pane pixels and sample-hash verification.
-
-- [baseline-002-cpu](baseline-002-cpu/README.md): 30-epoch CPU reproduction of baseline-001 (mAP50 0.902 vs 0.901); weights used for the pose-aware and site-condition results.
-- [Field check on real Pakistani photos](field-wikimedia-pakistan/README.md): 69 Wikimedia Commons photos, model outputs and an informal visual check (no human labels yet).
-- [Pose-aware violation experiment](pose-aware/README.md) and [simulated local site conditions](site-conditions/README.md) (Phase 8).
+None of these engineering checks is an independent accuracy result. Validation images
+share scenes with training, so the headline detector and violation numbers are
+development results. The field check is the first independent result, and it is small.

@@ -1,28 +1,25 @@
 # Presentation and demonstration guide
 
 Use this as the rehearsal checklist and speaker script. The software is a local
-research prototype; independent final accuracy evaluation remains pending.
+research prototype: detector and violation numbers are development results, and the
+independent field check is small (62 labelled workers).
 
 ## 1. Prepare the presentation machine
 
-From the repository root in PowerShell:
+Install with the one-command installer from the [user guide](user-guide.md#2-install-with-one-command)
+(it also downloads `models/best.pt`). Then, from the repository root:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[ui]"
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe scripts/verify_presentation.py
-.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+```bash
+.venv/bin/python scripts/verify_presentation.py     # must end with PASSED
+./run-app.sh                                        # Windows: .\run-app.bat
 ```
 
-Use the existing environment if it is already installed. Setup requires internet;
-local inference with available weights does not. Put the selected trained model
-at `models/best.pt`. It is intentionally not committed. See
-[training reproduction](phase-3-colab.md) for a fresh clone without weights.
+On Windows use `.\.venv\Scripts\python.exe` for the first command. Setup needs
+internet; once the model and pose model are downloaded, the demo runs offline.
 
-Open **http://127.0.0.1:8501**. If that port is occupied, use
-`--server.port 8502` and open the corresponding URL. Keep the laptop plugged in
-and close unrelated heavy applications before measuring speed.
+Open **http://127.0.0.1:8501**. If that port is busy, start with `PPE_PORT=8502`
+(Windows: `$env:PPE_PORT=8502`) and open the matching address. Keep the laptop
+plugged in and close heavy applications before measuring speed.
 
 The rehearsal command writes a new unique `outputs/presentation-*` folder with
 dependency/test logs, a verification JSON, image exports and an eight-frame
@@ -120,9 +117,9 @@ frames on this setup, so select the verified combination when rehearsing here.
 
 ## 6. What to bring to the examination
 
-- Current [project report](PPE_Project_Comprehensive_Report.pdf).
-- [Pipeline guide](pipeline.md) and [viva/code walkthrough](code-walkthrough.md).
-- [Slide content and speaker notes](submission-slides.md).
+- Current [project report](../report/PPE_Project_Comprehensive_Report.pdf).
+- [Pipeline guide](../technical/pipeline.md) and [viva/code walkthrough](../technical/code-walkthrough.md).
+- [Slide content and speaker notes](../report/submission-slides.md).
 - `models/best.pt`, an installed environment and the included attributed sample.
 - A scored MP4 and JSON reports that have already been checked on the laptop.
 - The latest generated `verification.json` and automated test log.

@@ -70,9 +70,9 @@ confidence to its detection. The new mode does not have an independent accuracy
 evaluation or a new GPU benchmark. Unobserved frames may contain events missed
 by sampled inference; use full analysis when per-frame coverage is required.
 
-Evidence: [native review acceptance](experiments/colab-video/recorded-live-review-verification.json).
+Evidence: [native review acceptance](../experiments/colab-video/recorded-live-review-verification.json).
 The completion audit passed 180 tests; its current-source native recheck is in
-[completion verification](experiments/colab-video/completion-verification.json).
+[completion verification](../experiments/colab-video/completion-verification.json).
 Automated tests additionally cover original-rate pacing independent of inference,
 source/report pixel ownership, cache reuse, decoder errors, startup/cancellation,
 CLI dispatch and the web launcher. See `tests/test_recorded_preview.py` and

@@ -11,7 +11,7 @@
 
 The detection example derives from Ultralytics Construction-PPE, November 2026,
 with prediction boxes/text added. Credit: Ultralytics team; dataset images and
-annotations under CC BY 4.0. See [attribution and modification details](../dataset-attribution.md).
+annotations under CC BY 4.0. See [attribution and modification details](../technical/dataset-attribution.md).
 Source: https://docs.ultralytics.com/datasets/detect/construction-ppe
 Licence: https://creativecommons.org/licenses/by/4.0/
 

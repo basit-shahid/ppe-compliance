@@ -2,7 +2,7 @@
 
 Optional QA utility: requires websockets and a headless Chromium browser launched
 with a dedicated profile and --remote-debugging-port. Never attaches to a personal
-browser profile. See docs/presentation-guide.md.
+browser profile. See docs/guides/presentation-guide.md.
 """
 
 import argparse

@@ -3,8 +3,8 @@
 Updated frontend: the 16 November PPE Vision workspace replaces the earlier
 layout with annotated/source-comparison/evidence tabs, worker cards, a demo
 sample and project-guide/validation pages. Worker reasons now appear in the
-filterable Worker evidence tab. See [presentation guide](presentation-guide.md)
-and [pipeline](pipeline.md) for the current end-to-end workflow.
+filterable Worker evidence tab. See [presentation guide](../guides/presentation-guide.md)
+and [pipeline](../technical/pipeline.md) for the current end-to-end workflow.
 
 Run from the repository root:
 
@@ -94,7 +94,7 @@ it now defaults to an embedded browser dashboard with selected-frame AI in a
 separate timestamped pane. Camera preview is also embedded by default. Start/Stop
 controls, source/model startup status and worker errors appear in the page.
 Desktop window remains an explicit option. Choose **Analyze every frame** for
-the complete export workflow. See [recorded live review](recorded-live-review.md) for startup,
+the complete export workflow. See [recorded live review](../technical/recorded-live-review.md) for startup,
 sampling limits and the measured source submission rates.
 UI tests are optional when Streamlit is not installed. Upload interaction tests
 need a Streamlit release providing AppTest file-uploader interactions.

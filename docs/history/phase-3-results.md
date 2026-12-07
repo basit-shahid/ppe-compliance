@@ -18,7 +18,7 @@ Original ZIP retained; extracted files are in
   `42538d40127ef78117cfade974369bf8ae993182442232b8faf670fd4cbc1448`.
 
 Small evidence files are preserved in `docs/experiments/baseline-001/` and the
-experiment is logged in `docs/experiments.csv`. Large weights/images stay local.
+experiment is logged in `docs/experiments/experiments.csv`. Large weights/images stay local.
 
 ## Reported validation results
 

@@ -89,4 +89,4 @@ independent two-person labelling that `field_test.py score` expects.
 - Labelled by one person. A second, independent labeller would show how consistent the
   labels are; disagreements would then be resolved before rescoring.
 - Real site visits (phone, WhatsApp, DVR) remain necessary; see
-  [../../local-site-testing.md](../../local-site-testing.md).
+  [../../local-site-testing.md](../../guides/local-site-testing.md).

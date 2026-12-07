@@ -1,13 +1,14 @@
-# Local data
+# Data
 
-Keep raw downloads, prepared YOLO datasets, and consented demo media here.
-Large files and personal media are excluded from Git.
+Local datasets and media. Everything here except this file is ignored by Git.
 
-Before training, record the source URL, version, licence, attribution, class mapping,
-annotation quality, and split strategy in docs/dataset-audit.md.
-Check duplicates and keep related video frames in the same split.
+| Folder | Content |
+| --- | --- |
+| `raw/construction-ppe/` | Ultralytics Construction-PPE download (12 classes, CC BY 4.0) |
+| `processed/ppe-three-class/` | Prepared person/helmet/vest dataset: 799 train, 200 validation images |
+| `field/<site>/` | Field-test photos and videos (only with permission; never used for training) |
+| `samples/` | Your own demo images or videos |
 
-Prepared baseline: `processed/ppe-three-class/` (799 train, 200 validation).
-Raw archive and original 12-class data are retained under `raw/`.
-See `docs/dataset-audit.md` for conversion, exclusions, counts, and limitations.
-No independent test set is present. Keep the dataset attribution when sharing.
+Preparation steps: [developer guide](../docs/guides/developer-guide.md#5-dataset-preparation).
+Source, class mapping and limitations: [dataset audit](../docs/technical/dataset-audit.md).
+Keep the dataset attribution when sharing any image from it.

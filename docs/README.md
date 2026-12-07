@@ -1,61 +1,42 @@
-# Project documentation
+# Documentation
 
-## Start here
+## Guides: how to install, use and test
 
-- [Pipeline and architecture](pipeline.md): complete runtime flow, geometry, rules,
-  video modes, timing and output contracts.
-- [Code walkthrough and viva](code-walkthrough.md): important modules, traced example
-  and examiner questions with implementation-specific answers.
-- [Presentation guide](presentation-guide.md): setup, six-minute demo, backup and troubleshooting.
-- [User guide](user-guide.md): one-command install on Windows/macOS/Linux/Raspberry Pi and how to use the app and CLI
-- [Testing guide](testing-guide.md): step-by-step checks for team members after pulling
-  `main`: install, weights, tests, app, camera/phone, reproducing results, field test.
-- [Finalization audit](final-audit.md): reviewed findings, fixes, test evidence and remaining limits.
-- [Presentation PDF](PPE_Presentation.pdf) and [editable slide content](submission-slides.md).
-- [Project checkpoint](project-status.md): current milestone and next steps.
-- [Comprehensive report (PDF)](PPE_Project_Comprehensive_Report.pdf): full project,
-  current implementation, dataset/training evidence, worker/video pipelines,
-  reliability, verification and reproduction. Updated 16 November 2026.
-- [Report source](project-report.md): editable Markdown used to generate the PDF.
-- [Historical Phase 3 report](archive/phase-3-project-report.md): earlier milestone;
-  its planned-work statements have been superseded by the current report.
-- [Phase plan](plan.md): current gates and original relative schedule.
+| Guide | For |
+| --- | --- |
+| [User guide](guides/user-guide.md) | Anyone: one-command install on Windows, macOS, Linux or Raspberry Pi; using the web app and command line; reading results; troubleshooting |
+| [Team testing guide](guides/team-testing-guide.md) | Team members: a step-by-step checklist to install, test and try the project live on their own laptop |
+| [Presentation guide](guides/presentation-guide.md) | The live demo: setup, demo script, backup plan |
+| [Local site testing](guides/local-site-testing.md) | Phone cameras, CCTV/DVR streams, simulated Pakistani site conditions and field tests on your own photos |
+| [Developer guide](guides/developer-guide.md) | Code layout, every CLI option, tests, dataset preparation, training, reproducing numbers, rebuilding the PDFs |
+| [Colab training](guides/colab-training.md) · [Colab video testing](guides/colab-video-testing.md) | Training and GPU video benchmarks on free Google Colab |
 
-## Completed work
+## Technical: how it works
 
-- [Phase 1 verification](phase-1.md): environment, baseline and error checks.
-- [Dataset audit](dataset-audit.md): preparation, actual mapping, counts and limitations.
-- [Dataset attribution](dataset-attribution.md): source, licence and modifications.
-- [Phase 3 results](phase-3-results.md): training review and local model checks.
-- [Phase 4 image assessment](phase-4.md): association, statuses, review workflow,
-  tests and CPU integration evidence.
-- [Phase 5 video/webcam](phase-5.md): commands, playback/timing semantics, short
-  CPU benchmarks, capture/preview checks and limitations.
-- [Local live-performance enhancement](live-performance.md): latest-frame capture,
-  separate preview/results, optional recording and observed latency. Not pushed yet.
-- [Local tracking and dashboard](tracking-ui.md): session IDs, status-change events,
-  clearer preview and HD capture options.
-- [Phase 6 interface and quality](phase-6.md): upload/review/export, camera controls and compact overlays.
-- [Recorded live review](recorded-live-review.md): original-motion video with separately timestamped selected-frame AI, startup caching and coverage limits.
-- [Local site testing](local-site-testing.md): phone/CCTV streams, simulated Pakistani
-  site conditions benchmark and field test on your own photos/videos.
-- [Phase 8 pose-aware compliance](pose-aware-compliance.md): automatic head/torso visibility,
-  real violations, violation snapshots, before/after experiment and cross-dataset script.
-- [Phase 7 evaluation and submission](phase-7.md): frozen manifest runner, final metrics and rehearsal.
-- [Submission slides](submission-slides.md): presentation outline with pending evidence clearly marked.
-- [Experiment log](experiments.csv) and [baseline evidence](experiments/baseline-001/).
+| Document | Content |
+| --- | --- |
+| [Pipeline and architecture](technical/pipeline.md) | Runtime flow, geometry, rules, video modes, output files |
+| [Code walkthrough and viva](technical/code-walkthrough.md) | Key modules, a traced example and likely examiner questions |
+| [Pose-aware compliance](technical/pose-aware-compliance.md) | How pose keypoints turn "missing PPE" into real violations |
+| [Tracking and dashboard](technical/tracking-ui.md) | Session worker IDs, confirmed status changes, monitor layout |
+| [Live performance](technical/live-performance.md) · [Recorded live review](technical/recorded-live-review.md) | Low-latency camera mode and smooth video review, with measured speeds |
+| [Dataset audit](technical/dataset-audit.md) · [Dataset attribution](technical/dataset-attribution.md) | Source, class mapping, splits, exclusions, licence |
 
-## Reproduction
+## Report and presentation
 
-- [Colab training guide](phase-3-colab.md).
-- [Colab video GPU testing](colab-video-testing.md): compare CPU/GPU inference,
-  rendering and complete exports using the current source and trained weights.
-- [Scripts](../scripts/README.md) for data preparation, notebook packaging and report generation.
-- Environment snapshots: [Windows CPU](environment-windows.txt),
-  [historical Linux CPU](environment-cpu.txt),
-  [Colab GPU](experiments/baseline-001/environment-colab.txt).
+- [Final report (PDF)](report/PPE_Project_Comprehensive_Report.pdf), built from [project-report.md](report/project-report.md).
+- [Presentation (PDF)](report/PPE_Presentation.pdf), built from [submission-slides.md](report/submission-slides.md), with speaker notes.
 
-Snapshots and original experiment configs can contain historical paths. They are
-evidence, not portable installation lockfiles. Large data, weights, exported ZIPs
-and routine generated outputs stay in ignored local artifact directories.
-Reviewed report/README figures are in [assets](assets/README.md).
+## Evidence
+
+[experiments/](experiments/README.md) holds the recorded configuration, metrics and
+outputs behind every number in the README and report. The run log is in
+[experiments.csv](experiments/experiments.csv).
+
+## History
+
+[history/](history/README.md) keeps the phase-by-phase development notes (Phases 1–7,
+plan, earlier status and audit). The final report supersedes them; they are kept to
+show how the project developed.
+
+Figures used in the README and report are in [assets/](assets/README.md).

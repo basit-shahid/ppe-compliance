@@ -19,7 +19,7 @@ behavior and integration, not independent accuracy or sustained performance.
 The later `live-browser-verification.json` records short actual video and physical
 camera preview checks, including changing images, AI evidence and Stop controls.
 The unit tests use camera fixtures; the separate host check verified camera 1/MSMF.
-See [final audit](../../final-audit.md).
+See [final audit](../../history/final-audit.md).
 
 ## Final submission check (7 December 2026)
 

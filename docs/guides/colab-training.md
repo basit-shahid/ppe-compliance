@@ -1,7 +1,7 @@
 # Phase 3: Google Colab training
 
 Status: baseline-001 was completed by the user on Colab and its ZIP imported on
-2026-11-14. See `docs/phase-3-results.md`. The instructions below remain available
+2026-11-14. See `docs/history/phase-3-results.md`. The instructions below remain available
 for reproducing training. Sign-in, GPU allocation and Drive authorization happen
 in the user's browser.
 
@@ -69,7 +69,7 @@ Extract the downloaded results ZIP. Copy its `weights/best.pt` to
 ```
 
 Worker-level compliance remains unimplemented until Phase 4. Record the actual
-training results in `docs/experiments.csv` and review failures before another run.
+training results in `docs/experiments/experiments.csv` and review failures before another run.
 
 ## Local verification performed
 

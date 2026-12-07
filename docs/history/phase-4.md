@@ -127,7 +127,7 @@ Four CPU checks used existing development validation examples:
 | Truncated close worker, `ultralytics-ppe-nov2026-123.jpg` | Both items matched, but review due to border truncation |
 | Clear worker without confirmed PPE, `source-00f1fbfd9c8193a3c5a071512cf8c0a7.jpg` | Review required; no automatic violation |
 
-Summary and model hash: [local-checks.json](experiments/phase-4/local-checks.json).
+Summary and model hash: [local-checks.json](../experiments/phase-4/local-checks.json).
 Local outputs are under `outputs/phase4/`. Images decode with original dimensions
 and matched equipment IDs are unique across worker/item assignments.
 

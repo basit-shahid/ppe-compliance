@@ -1,7 +1,7 @@
 # PPE Vision presentation slides and speaker notes
 
-Use 11 slides for an approximately 9–11 minute presentation. Insert team names,
-supervisor and institution yourself. Do not present pending work as measured.
+Use 11 slides for an approximately 9–11 minute presentation. Team: Aizaz Noor,
+Abdul Basit Shahid and Muhammad Abdullah. Do not present future work as measured.
 The matching PDF is `PPE_Presentation.pdf`, built by `scripts/build_slides.py`.
 
 ## 1. PPE Vision
@@ -9,6 +9,7 @@ The matching PDF is `PPE_Presentation.pdf`, built by `scripts/build_slides.py`.
 - Worker PPE detection and evidence review.
 - Person, helmet and high-visibility vest detection.
 - Local inference, understandable evidence, human review.
+- Team: Aizaz Noor, Abdul Basit Shahid, Muhammad Abdullah.
 
 Speaker note: “Our project combines a fine-tuned detector with worker ownership
 rules, uncertainty handling and practical image/video review.” State the project
@@ -66,7 +67,7 @@ state.
 - Change settings; rerun; download the evidence JSON.
 - Show recorded output and the pipeline/validation pages.
 
-Speaker note: Follow docs/presentation-guide.md. Have an already exported MP4
+Speaker note: Follow docs/guides/presentation-guide.md. Have an already exported MP4
 available. Amber on the border-cropped sample is an intentional conservative
 decision, even when helmet and vest match.
 
@@ -128,4 +129,4 @@ camera and sustained performance need a separate host rehearsal.
 
 Speaker note: Finish with what works and what is measured. Invite questions about
 the detection/ownership distinction, status priority, video timing and code flow.
-Prepare with docs/code-walkthrough.md rather than memorizing unsupported claims.
+Prepare with docs/technical/code-walkthrough.md rather than memorizing unsupported claims.

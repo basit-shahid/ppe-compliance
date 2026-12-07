@@ -20,8 +20,8 @@ source release. The expanded suite passes 212 tests. See
 `docs/experiments/final-readiness/live-browser-verification.json`.
 
 The current report/PDF has been rewritten against the implementation. Read
-[pipeline](pipeline.md), [code/viva](code-walkthrough.md),
-[demo guide](presentation-guide.md) and [final audit](final-audit.md).
+[pipeline](../technical/pipeline.md), [code/viva](../technical/code-walkthrough.md),
+[demo guide](../guides/presentation-guide.md) and [final audit](final-audit.md).
 Repeatable verification: `python scripts/verify_presentation.py`.
 Current evidence: `docs/experiments/final-readiness/verification.json`.
 Independent final data, current CUDA verification and sustained camera benchmarks
@@ -34,7 +34,7 @@ preview, persistent results, changed-input invalidation and a local camera launc
 Native preview gives more space to video and uses short corner-marker badges.
 Recorded video now uses the same monitor renderer by default in the interface
 and CLI. Confidence scores are restored on frames and worker cards; dashboard
-and source-resolution frame-only exports are both retained. See `docs/phase-6.md`.
+and source-resolution frame-only exports are both retained. See `docs/history/phase-6.md`.
 The pre-finalization suite passed 180 tests, including six optional UI interaction checks;
 real-browser video playback was verified at 960x540 with no playback error.
 Camera FPS requests and a configurable preview cap are recorded separately from
@@ -46,7 +46,7 @@ in the CLI and local web launcher, defaults to a 540p working image and 2.5 AI
 updates/s, and preserves full analysis as a separate choice. Native tests delivered
 all 270 source frames in order at approximately 23–25 submissions/s, with 27–28
 analyzed samples. Large-source playback preparation and model warm-up still add
-startup latency. See [recorded review](recorded-live-review.md). This is sampled
+startup latency. See [recorded review](../technical/recorded-live-review.md). This is sampled
 evidence and a desktop window, not a full-coverage report or browser live stream.
 The completion audit also covers failed decoder-thread startup and odd-dimension
 large-video preparation. Source/model verification and the final native recheck
@@ -68,19 +68,19 @@ Colab video GPU testing is prepared using the current local pipeline and trained
 weights. The notebook compares inference, dashboard rendering and full exports,
 and can process a full recorded video on CUDA. CPU integration is verified;
 the uploaded T4 result was reviewed, while retesting the latest optimized source
-on CUDA remains pending. See `docs/colab-video-testing.md`.
+on CUDA remains pending. See `docs/guides/colab-video-testing.md`.
 
 - Implemented: single-image YOLO detection and worker/PPE association, conservative
   statuses, explanations, overlays, raw/compliance JSON, optional manual visibility
-  input, argument validation and unique outputs. See `docs/phase-4.md`.
+  input, argument validation and unique outputs. See `docs/history/phase-4.md`.
 - Phase 5: reusable model, recorded-video/webcam commands, MP4/JSONL/summary
-  outputs, stop/error cleanup and measured short-run speed. See `docs/phase-5.md`.
+  outputs, stop/error cleanup and measured short-run speed. See `docs/history/phase-5.md`.
 - Implemented: optional geometric worker tracking, confirmed status-change
-  events and native HD dashboard. See `docs/tracking-ui.md`. Phase 6 now adds a focused Streamlit interface; see `docs/phase-6.md`.
+  events and native HD dashboard. See `docs/technical/tracking-ui.md`. Phase 6 now adds a focused Streamlit interface; see `docs/history/phase-6.md`.
 - Implemented performance update: `webcam --low-latency` uses latest-frame
   capture and separate live/analyzed panes, hides old results and records only
   when requested. Final short check: 25.9 live display updates/s, 8.8 assessments/s,
-  92 ms mean receive-to-result age after first warmup. See `docs/live-performance.md`.
+  92 ms mean receive-to-result age after first warmup. See `docs/technical/live-performance.md`.
 - Phase 4 checks: 35 automated rule/CLI tests; four real-model CPU development
   examples. Independent worker-level accuracy and threshold calibration remain open.
 - Earlier Phase 5 suite: 59 tests; the subsequent 109-test suite added camera
@@ -89,16 +89,16 @@ on CUDA remains pending. See `docs/colab-video-testing.md`.
   preview and cleanup. Natural-motion accuracy and sustained speed remain unmeasured.
 - Prepared: Construction-PPE November 2026, remapped to person/helmet/vest;
   799 training and 200 validation images in `data/processed/ppe-three-class/`.
-  Dataset configuration: `configs/dataset.yaml`; audit: `docs/dataset-audit.md`.
+  Dataset configuration: `configs/dataset.yaml`; audit: `docs/technical/dataset-audit.md`.
 - Phase 3 baseline trained on Colab (30 epochs, Tesla T4); result ZIP imported.
   Selected PPE weights at `models/best.pt` load and run on Windows CPU.
-  See `docs/phase-3-results.md` and `docs/experiments/baseline-001/`.
+  See `docs/history/phase-3-results.md` and `docs/experiments/baseline-001/`.
 - Independent final test data remains missing. Recurring scenes mean validation
   independence remains unproven. Reported validation mAP50: 90.08%; mAP50-95: 71.15%.
 - Windows Phase 1 verified: project installed in `.venv`; CLI help/version and
   `pip check` pass. CPU inference detects four people and one bus in the sample.
 - Downloaded general `models/yolo11n.pt` and `data/samples/bus.jpg` for setup
-  verification. Annotated image and JSON were checked; see `docs/phase-1.md`.
+  verification. Annotated image and JSON were checked; see `docs/history/phase-1.md`.
 - Installed `pypdf` in `.venv` to read the proposal. It is a review tool, not a
   runtime dependency. General and PPE-trained image inference are verified.
 
@@ -114,7 +114,7 @@ on CUDA remains pending. See `docs/colab-video-testing.md`.
 | 6: Interface | Streamlit image/video review, downloads and native live monitor launcher | Real-model image/video export and UI interaction checks; compact markers and video-first layout | Implemented and checked |
 | 7: Evaluation and submission | Frozen manifest evaluator, cross-source metrics and submission outline | Hash/overlap checks, missed/spurious workers, confusion/F1/review rate; guides and slide outline | Tools prepared; independent data and final rehearsal pending |
 
-Use the day allocations in `docs/plan.md`. Finish each phase's checks before
+Use the day allocations in `docs/history/plan.md`. Finish each phase's checks before
 moving to the next core phase. Update this checkpoint with actual results.
 
 ## Immediate steps
@@ -123,7 +123,7 @@ moving to the next core phase. Update this checkpoint with actual results.
 2. Collect natural-motion clips and benchmark sustained performance; do not infer
    a real-time guarantee from short checks or renderer microbenchmarks.
 3. Freeze independently reviewed real-camera data and run `scripts/evaluate_workers.py`;
-   see `docs/phase-7.md` and `docs/submission-slides.md`.
+   see `docs/history/phase-7.md` and `docs/report/submission-slides.md`.
 
 The proposal names Ultralytics Construction-PPE, Roboflow Construction Site Safety
 v27, and Hard Hats / hardhat-detector. Current Ultralytics and Roboflow sources
