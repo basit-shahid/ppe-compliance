@@ -123,13 +123,17 @@ def prepare_browser_video(summary):
 
 def camera_command(root, python, camera=0, backend='auto', profile='Balanced',
                    width=1280, height=720, fps=30, device='cpu', record=False, confidence=.25,
-                   auto_visibility=False):
-    """Argument list, safe for Popen without shell interpolation."""
-    command = [str(python), '-m', 'ppe_compliance.cli', 'webcam', '--camera', str(camera),
-               '--camera-backend', backend, '--low-latency', '--track',
+                   auto_visibility=False, url=None):
+    """Argument list, safe for Popen without shell interpolation.
+
+    ``url`` selects a phone or IP camera stream instead of a local camera index.
+    """
+    source = ['--url', url] if url else ['--camera', str(camera), '--camera-backend', backend,
+                                         '--capture-width', str(width), '--capture-height', str(height),
+                                         '--capture-fps', str(fps)]
+    command = [str(python), '-m', 'ppe_compliance.cli', 'webcam', *source, '--low-latency', '--track',
                '--weights', str(Path(root)/'models/best.pt'), '--image-size', str(PROFILES[profile]),
-               '--capture-width', str(width), '--capture-height', str(height),
-               '--capture-fps', str(fps), '--device', device, '--output-dir', str(Path(root)/'outputs')]
+               '--device', device, '--output-dir', str(Path(root)/'outputs')]
     command += ['--confidence', str(confidence)]
     if record:
         command.append('--record')

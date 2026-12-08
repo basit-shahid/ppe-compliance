@@ -102,7 +102,12 @@ def start_browser_preview(root, python, *, kind, source, profile='Balanced', con
     root = Path(root)
     folder = root/'outputs'/'.browser-previews'/uuid4().hex
     folder.mkdir(parents=True,exist_ok=False)
-    config = dict(kind=kind,source=str(source) if kind=='video' else int(source),
+    from ppe_compliance.video_pipeline import is_stream_url
+    if kind=='camera' and isinstance(source,str):
+        source = source.strip()
+        if not is_stream_url(source):
+            raise ValueError('Phone or IP camera address must start with http://, https:// or rtsp://')
+    config = dict(kind=kind,source=str(source) if kind=='video' or isinstance(source,str) else int(source),
         weights=str(root/'models/best.pt'),output_dir=str(root/'outputs'),
         confidence=confidence,image_size=PROFILES[profile],device=device,
         backend=backend,width=width,height=height,fps=fps,record=record,
@@ -158,9 +163,13 @@ def run_worker(folder):
         if config['kind']=='camera':
             from ppe_compliance.live_pipeline import process_live
             from ppe_compliance.video_pipeline import local_camera_context
-            summary = process_live(camera=config['source'],record=config['record'],preview_fps=10.,
-                capture_context_factory=lambda:local_camera_context(config['source'],config['backend'],
-                    width=config['width'],height=config['height'],fps=config['fps']),**common)
+            if isinstance(config['source'],str):
+                # Phone (DroidCam / IP Webcam) or CCTV stream: process_live opens it with FFmpeg.
+                summary = process_live(camera=config['source'],record=config['record'],preview_fps=10.,**common)
+            else:
+                summary = process_live(camera=config['source'],record=config['record'],preview_fps=10.,
+                    capture_context_factory=lambda:local_camera_context(config['source'],config['backend'],
+                        width=config['width'],height=config['height'],fps=config['fps']),**common)
         else:
             from ppe_compliance.recorded_preview import review_recorded_video
             summary = review_recorded_video(config['source'],processing_height=config['processing_height'],
