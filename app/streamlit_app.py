@@ -1,4 +1,4 @@
-﻿"""Run locally: python -m streamlit run app/streamlit_app.py."""
+"""Run locally: python -m streamlit run app/streamlit_app.py."""
 
 import hashlib
 from pathlib import Path
@@ -13,30 +13,30 @@ from ppe_compliance.interface import PROFILES, assess_image_bytes, prepare_brows
 from ppe_compliance.video_pipeline import process_video
 from ppe_compliance.playback import playback_monitor
 from ppe_compliance.interface import recorded_review_source, recorded_review_command
-from ppe_compliance.workspace import empty_stage, project_guide, validation_view, worker_evidence
+from ppe_compliance.workspace import empty_stage, validation_view, worker_evidence
 from ppe_compliance.browser_preview import start_browser_preview, render_browser_preview, render_violation_gallery
 
 ROOT = Path(__file__).resolve().parents[1]
 WEIGHTS = ROOT / 'models/best.pt'
 OUTPUTS = ROOT / 'outputs'
 
-st.set_page_config(page_title='PPE Vision · Inspection workspace', page_icon='🦺', layout='wide', initial_sidebar_state='expanded')
+st.set_page_config(page_title='PPE Vision', page_icon='🦺', layout='wide', initial_sidebar_state='expanded')
 st.markdown('<style>' + (ROOT/'app/workspace.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
 with st.sidebar:
     st.markdown('''<div class="brand"><div class="brand-mark">V</div><div>
-        <div class="brand-name">PPE VISION</div><div class="brand-sub">WORKSITE INTELLIGENCE</div></div></div>''', unsafe_allow_html=True)
-    st.caption('01 / INSPECTION SOURCE')
+        <div class="brand-name">PPE VISION</div><div class="brand-sub">HELMET &amp; VEST CHECK</div></div></div>''', unsafe_allow_html=True)
+    st.caption('INPUT')
     mode = st.radio('Source', ['Image', 'Video', 'Live camera'], label_visibility='collapsed')
     st.divider()
     profile = st.selectbox('Processing profile', list(PROFILES), index=0)
-    st.caption({'Balanced': 'Everyday use · moderate detail and speed.',
-                'Detail': 'Larger model input · better small-item detail, slower on CPU.',
-                'Fast': 'Responsive on CPU · small equipment may be missed.'}[profile])
+    st.caption({'Balanced': 'Good for most photos.',
+                'Detail': 'Finds small helmets better, but slower.',
+                'Fast': 'Quicker, but may miss small helmets.'}[profile])
     auto_visibility = st.toggle('Automatic violation detection', value=True,
-        help='Uses a pretrained pose model (yolo11n-pose) to check whether each worker\'s head and torso are visible. '
-             'A visible head without a helmet (or torso without a vest) is flagged as a violation; '
-             'hidden regions stay in review. Turn off for the original manual-review behaviour.')
+        help='Uses a pose model to check if each worker\'s head and body are clearly visible. '
+             'If the head is visible but no helmet is found, the worker is marked red. '
+             'Turn off to send all missing PPE to review instead.')
     POSE = 'yolo11n-pose.pt' if auto_visibility else None
     with st.expander('Advanced settings'):
         confidence = st.slider('Detection confidence', .05, .95, .25, .05)
@@ -49,39 +49,34 @@ with st.sidebar:
         else:
             st.caption('The live monitor displays confidence scores.')
     st.divider()
-    page = st.radio('Workspace', ['Inspection', 'Project guide', 'Validation'], key='workspace_page')
+    page = st.radio('Page', ['PPE check', 'Model results'], key='workspace_page')
     st.divider()
     st.caption('Green: PPE detected · Amber: review · Red: violation')
-    st.caption('Visible PPE evidence only. Missing PPE on a visible head/torso is a violation; hidden regions require review.'
-               if auto_visibility else 'Visible PPE evidence only. Missing detections require review.')
+    st.caption('Results help a supervisor check workers. They do not prove a site is safe.')
 
-st.markdown(f'''<div class="topline"><div class="eyebrow">COMPUTER VISION / {page.upper()}</div>
-    <div class="tag">LOCAL PROCESSING · {'MODEL READY' if WEIGHTS.is_file() else 'MODEL REQUIRED'}</div></div>''', unsafe_allow_html=True)
-st.title({'Inspection': 'Worksite inspection', 'Project guide': 'Inside the pipeline', 'Validation': 'Evidence & validation'}[page])
-st.caption({'Inspection': 'A focused workspace for people, helmets and safety vests.',
-            'Project guide': 'Understand every step, from the first pixel to the final report.',
-            'Validation': 'Measured results, clear definitions and an honest view of what remains.'}[page])
+st.markdown(f'''<div class="topline"><div class="eyebrow">PPE VISION · SEMESTER AI PROJECT</div>
+    <div class="tag">{'Model loaded · runs offline' if WEIGHTS.is_file() else 'Model missing'}</div></div>''', unsafe_allow_html=True)
+st.title({'PPE check': 'Helmet and vest check', 'Model results': 'Model results'}[page])
+st.caption({'PPE check': 'Check every worker in a photo, video or live camera for a helmet and a safety vest.',
+            'Model results': 'How our trained model performed in testing.'}[page])
 browser_job = st.session_state.get('browser_preview')
 if browser_job is not None and browser_job.running and (
-        page != 'Inspection' or (mode == 'Live camera') != (browser_job.kind == 'camera') or mode == 'Image'):
+        page != 'PPE check' or (mode == 'Live camera') != (browser_job.kind == 'camera') or mode == 'Image'):
     browser_job.stop()
-if page == 'Project guide':
-    project_guide(ROOT)
-    st.stop()
-if page == 'Validation':
+if page == 'Model results':
     validation_view(ROOT)
     st.stop()
-st.markdown('''<div class="steps"><span><b>01</b> Select a source</span><span><b>02</b> Analyze visible PPE</span>
-    <span><b>03</b> Review & export</span></div>''', unsafe_allow_html=True)
+st.markdown('''<div class="steps"><span><b>1</b> Choose a photo, video or camera</span><span><b>2</b> Analyse</span>
+    <span><b>3</b> Check the results and download</span></div>''', unsafe_allow_html=True)
 if not WEIGHTS.is_file():
     st.error('PPE model is missing. Rerun the installer (install.sh / install.ps1) or download best.pt from the GitHub release into models/. See docs/guides/user-guide.md.')
     st.stop()
 
 if mode == 'Live camera':
     st.subheader('Live camera preview')
-    st.write('Choose a camera and press Start. The live feed and separate AI evidence will appear below.')
+    st.write('Choose a camera and press Start. The live video and the results appear below.')
     location = st.radio('Preview location', ['In this browser', 'Desktop window'], horizontal=True)
-    st.caption('Uses a camera connected to the computer running this app. No browser camera-permission popup is needed.')
+    st.caption('Uses a camera connected to this computer.')
     left, right = st.columns([2, 1], gap='large')
     with left:
         camera = st.number_input('Camera index', 0, 20, 0, step=1)
@@ -120,8 +115,8 @@ if mode == 'Live camera':
             st.code(subprocess.list2cmdline(command), language='powershell')
     with right:
         st.markdown('**How to use the preview**')
-        st.write('1. Select your camera index (usually 0 or 1).\n2. Click Start live camera.\n3. Wait for the feed below; AI warms up separately.\n4. Click Stop live preview to release the camera.')
-        st.caption('Close other camera applications first. If index 0 fails, try 1, then MSMF on Windows. Changed settings apply after Stop and Start.')
+        st.write('1. Pick the camera number (usually 0 or 1).\n2. Click Start live camera.\n3. Wait a few seconds for the model to load.\n4. Click Stop live preview when you are done.')
+        st.caption('Close other apps that use the camera. If camera 0 does not work, try 1.')
         if location == 'Desktop window':
             st.caption('The optional desktop window uses Tab to switch focus, F for fullscreen and Q/Esc to stop.')
     if browser_job is not None and browser_job.kind == 'camera':
@@ -131,21 +126,21 @@ if mode == 'Live camera':
     st.stop()
 
 is_video = mode == 'Video'
-st.subheader('01 / Source footage' if is_video else '01 / Source image')
+st.subheader('1. Choose a video' if is_video else '1. Choose a photo')
 upload = st.file_uploader('Choose a video' if is_video else 'Choose an image',
     type=['mp4', 'mov', 'avi', 'mkv'] if is_video else ['jpg', 'jpeg', 'png', 'webp'],
-    help='Files are processed on this computer. Maximum upload: 200 MB. Images: up to 24 megapixels.')
+    help='Files stay on this computer. Up to 200 MB.')
 if not is_video:
     sample = ROOT/'app/assets/presentation-sample.jpg'
     if upload is not None:
         st.session_state.use_sample = False
-    use_sample = sample.is_file() and st.checkbox('Use the included presentation sample', disabled=upload is not None,
-            key='use_sample', help='A Construction-PPE validation example for demonstrating the interface. It is not independent test data.')
+    use_sample = sample.is_file() and st.checkbox('Use the sample photo', disabled=upload is not None,
+            key='use_sample', help='A photo from the Construction-PPE validation set.')
     if use_sample and upload is None:
         sample_data = sample.read_bytes()
         upload = SimpleNamespace(name=sample.name, size=len(sample_data), file_id='included-presentation-sample',
                                  getvalue=lambda: sample_data)
-        st.caption('Development validation sample · Ultralytics Construction-PPE · CC BY 4.0. Attribution: app/assets/README.md.')
+        st.caption('Sample photo: Ultralytics Construction-PPE dataset (CC BY 4.0).')
 limit = 0
 video_view = 'dashboard'
 export_profile = 'efficient'
@@ -153,10 +148,10 @@ processing_height = None
 video_behaviour = 'Analyze every frame'
 if is_video:
     video_behaviour = st.radio('Video review', ['Smooth live review', 'Analyze every frame'],horizontal=True,
-        help='Smooth live review displays a live dashboard in this browser while AI scores selected frames. Full analysis scores every frame before playback.')
+        help='Smooth live review plays the video while the model checks frames. Analyse every frame checks all frames first, then plays the result.')
     if video_behaviour=='Smooth live review':
         review_location = st.radio('Preview location', ['In this browser', 'Desktop window'], horizontal=True)
-        st.caption('Start live review to watch the source and timestamped AI evidence here. The browser shows sampled preview updates; every-frame export is a separate option.')
+        st.caption('Press Start live review to watch the video with results here.')
     with st.expander('Video options'):
         if video_behaviour!='Smooth live review':
             video_view = st.selectbox('Presentation', ['dashboard', 'frame'],
@@ -173,10 +168,9 @@ if is_video:
                 help='Also creates the full-size annotated video. Uses more time and disk space.')
             export_profile = 'standard' if native_export else 'efficient'
         if video_behaviour=='Smooth live review':
-            st.caption('AI scores selected frames in a separate pane with their source times. Choose 0 to review the full video. Browser preview refresh is independent of source FPS.')
+            st.caption('Set the frame limit to 0 to check the whole video.')
         else:
-            st.caption('Every frame is analyzed at the selected resolution. Playback keeps the source FPS. '
-                       'The original upload stays unchanged. Choose 0 for the full video.')
+            st.caption('Every frame is checked. Set the frame limit to 0 to check the whole video.')
 
 # Cache the content hash by upload identity; Streamlit reruns on each widget edit.
 # The content digest still binds results to exact uploaded bytes.
@@ -211,7 +205,7 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
                 st.session_state.recorded_review_process = subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=log,
                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             st.rerun()
-        with st.spinner('Analyzing visible PPE…'):
+        with st.spinner('Checking workers…'):
             if is_video:
                 progress = st.empty()
                 with tempfile.TemporaryDirectory(prefix='ppe-upload-') as folder:
@@ -221,7 +215,7 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
                         OUTPUTS, max_frames=int(limit) or None, tracking=True,
                         view=video_view, detail=detail, show_scores=show_scores, export_profile=export_profile,
                         processing_height=processing_height, pose_weights=POSE,
-                        on_progress=lambda count, elapsed: progress.info(f'{count} frames analyzed · {count/max(elapsed,.001):.1f} frames/s'))
+                        on_progress=lambda count, elapsed: progress.info(f'{count} frames checked · {count/max(elapsed,.001):.1f} frames per second'))
                 progress.empty()
                 run = Path(summary['run_directory'])
                 preview_error = None
@@ -238,12 +232,12 @@ if st.button(('Start live review' if browser_review else 'Open desktop review') 
             st.session_state.result = (fingerprint, result)
     except (ValueError, OSError, RuntimeError, ImportError, AssertionError) as error:
         st.error(f'Analysis could not finish: {error}')
-        st.caption('Try CPU in Advanced settings, a smaller source, or another readable file. For video failures, partial evidence and encoder logs remain in the output run.')
+        st.caption('Try another file, a shorter video, or CPU in Advanced settings.')
 
 if browser_review and browser_job is not None and browser_job.kind == 'video':
     render_browser_preview(browser_job)
 elif browser_review:
-    st.info('Upload a video, then click Start live review. The preview will appear here while the model works.')
+    st.info('Upload a video, then click Start live review.')
 if smooth_review and not browser_review and review_process is not None:
     if review_running:
         st.info('Recorded review is running in its desktop window. AI warms up first, then source playback starts. '
@@ -263,7 +257,7 @@ if saved and saved[0] == fingerprint:
         st.warning(f"Ignored {validation['rejected_count']} malformed model detections. "
                    'Valid detections and source frames were retained; details are in the JSON reports.')
     if result['kind'] == 'image':
-        st.subheader('02 / Inspection results')
+        st.subheader('2. Results')
         assessment = result['assessment']
         counts = assessment['summary']
         metrics = st.columns(4)
@@ -290,7 +284,7 @@ if saved and saved[0] == fingerprint:
                     st.image(str(image_path), width='stretch')
         with evidence_tab:
             worker_evidence(assessment)
-        st.caption('Image IDs are local to this frame. Confidence scores describe model detections; they are not safety percentages.')
+        st.caption('P = person, H = helmet, V = vest: how confident the model is about each box.')
     else:
         summary = result['summary']
         cols = st.columns(3)
@@ -314,8 +308,8 @@ if saved and saved[0] == fingerprint:
         render_violation_gallery(summary)
         if summary['stop_reason'] == 'max_frames':
             st.info('Preview frame limit reached. Set the frame limit to 0 and analyze again for the full video.')
-        st.caption('Worker observations repeat across frames; they are not unique-person totals. Export contains no audio.')
-    with st.expander('03 / Download evidence', expanded=True):
+        st.caption('The saved video has no sound.')
+    with st.expander('3. Download results', expanded=True):
         files = ['annotated.png', 'compliance.json', 'detections.json', 'visibility-template.json'] if result['kind'] == 'image' else ['preview.mp4', 'dashboard.mp4', 'annotated.mp4', 'summary.json', 'frames.jsonl', 'events.jsonl']
         available = [name for name in files if (run/name).is_file()]
         if available:
@@ -332,12 +326,12 @@ if saved and saved[0] == fingerprint:
             st.warning('Saved exports are unavailable. Analyze again to regenerate them.')
         st.caption(f'Saved locally: {run}')
 elif saved:
-    st.info('Settings or source changed. Analyze again to generate matching results.')
+    st.info('Settings or file changed. Analyse again to update the results.')
 elif upload is not None and not is_video:
     try:
-        st.image(decode_image_bytes(upload.getvalue()), channels='BGR', caption='Source image · ready to analyze', width='stretch')
+        st.image(decode_image_bytes(upload.getvalue()), channels='BGR', caption='Ready to analyse', width='stretch')
     except (ValueError, OSError):
         st.error('This image could not be decoded. Try another JPEG or PNG.')
 elif not browser_review:
     empty_stage(is_video)
-st.markdown('<div class="footer-note">PPE VISION / Local review workspace · Visible equipment evidence with human review.</div>', unsafe_allow_html=True)
+st.markdown('<div class="footer-note">PPE Vision · Semester AI project by Aizaz Noor, Abdul Basit Shahid and Muhammad Abdullah</div>', unsafe_allow_html=True)

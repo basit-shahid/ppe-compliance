@@ -34,14 +34,14 @@ PDF and a completed exported MP4. Do not plan to train or download models live.
 
 | Time | Action | Explain |
 | --- | --- | --- |
-| 0:00–0:40 | Show Inspection and the three source modes | Local inference assists worker PPE review |
+| 0:00–0:40 | Show the PPE check page and the three input modes | Local inference assists worker PPE review |
 | 0:40–1:40 | Check included sample and Analyze image | Actual person/helmet/vest evidence; the sample is development validation data |
 | 1:40–2:20 | Open Source comparison and Worker evidence | Scores, ownership states and the reasons for review |
 | 2:20–2:50 | Change Balanced to Detail; analyze again | Changed settings invalidate previous results; input size affects detail/speed |
 | 2:50–3:30 | Download `compliance.json` | Source/model hashes, rule configuration and explanatory worker records |
 | 3:30–4:20 | Show a completed scored video or short full analysis | Source FPS differs from processing FPS; 300-frame UI default is bounded |
-| 4:20–5:10 | Open Project guide | Detection, association, status rules, tracking and exports are distinct stages |
-| 5:10–6:00 | Open Validation | Saved validation metrics, weakest helmet recall and independent-test limitation |
+| 4:20–5:10 | Open Live camera | The same pipeline on a webcam or phone stream |
+| 5:10–6:00 | Open Model results | Measured detector and worker-level results, helmet is the weakest class, limits |
 
 The included close-worker sample currently requires review because the person
 touches the image boundary. Both equipment matches can exist while the overall
