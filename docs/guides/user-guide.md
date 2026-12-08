@@ -118,12 +118,12 @@ The left sidebar has the main controls:
 | **Processing profile** | **Balanced** for everyday use. **Detail** finds smaller equipment but is slower. **Fast** gives quicker live updates but can miss small items. |
 | **Automatic violation detection** | On by default. A pose model checks whether each worker's head and torso are visible. A visible head without a helmet is flagged as a violation. If the head is hidden, the result stays *review required*. |
 | **Advanced settings** | Detection confidence (default 0.25), compute device (`cpu`, `0` for an NVIDIA GPU, `mps` for Apple silicon), equipment boxes and scores |
-| **Workspace** | **Inspection** to analyse, **Project guide** to see how it works, **Validation** for the saved accuracy numbers |
+| **Page** | **PPE check** to analyse, **Model results** for the measured accuracy |
 
 ### Check a photo
 
 1. Choose **Source > Image**.
-2. Upload a JPG, PNG or WEBP, or tick **Use the included presentation sample**.
+2. Upload a JPG, PNG or WEBP, or tick **Use the sample photo**.
 3. Press **Analyze image**.
 4. Read the result:
    - **Annotated view** tab: each worker has a coloured box. Green means PPE

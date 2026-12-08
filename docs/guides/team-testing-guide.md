@@ -69,7 +69,7 @@ must be fixed before a demo.
 Start it with `./run-app.sh` (Windows: `.\run-app.bat`). The browser opens at
 <http://127.0.0.1:8501>.
 
-1. **Sample photo:** choose **Image**, tick **Use the included presentation sample**
+1. **Sample photo:** choose **Image**, tick **Use the sample photo**
    and press **Analyze image**. You should see boxes around the workers and worker
    cards with reasons.
 2. **Violation:** upload a clear photo of a worker without a helmet. That worker
