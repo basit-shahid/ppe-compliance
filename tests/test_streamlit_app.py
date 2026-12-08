@@ -67,15 +67,13 @@ class StreamlitTests(unittest.TestCase):
         self.assertEqual(self.app.button[0].label, 'Start live camera')
         self.assertEqual(next(r for r in self.app.radio if r.label=='Preview location').value,'In this browser')
 
-    def test_project_guide_and_validation_navigation(self):
-        next(r for r in self.app.radio if r.label == 'Workspace').set_value('Project guide').run()
+    def test_results_page_and_no_team_guide(self):
+        pages = next(r for r in self.app.radio if r.label == 'Page')
+        self.assertEqual(list(pages.options), ['PPE check', 'Model results'])
+        pages.set_value('Model results').run()
         self.assertFalse(self.app.exception)
-        self.assertEqual(self.app.title[0].value, 'Inside the pipeline')
-        self.assertEqual(len(self.app.get('download_button')), 4)
-        next(r for r in self.app.radio if r.label == 'Workspace').set_value('Validation').run()
-        self.assertFalse(self.app.exception)
-        self.assertEqual(self.app.metric[2].value, '90.08%')
-        self.assertTrue(any('Independent final evaluation' in w.value for w in self.app.warning))
+        self.assertEqual(self.app.title[0].value, 'Model results')
+        self.assertEqual(self.app.metric[2].value, '90.2%')
 
     def test_camera_launch_uses_confidence_setting(self):
         next(r for r in self.app.radio if r.label == 'Source').set_value('Live camera').run()
@@ -102,7 +100,7 @@ class StreamlitTests(unittest.TestCase):
             self.assertTrue(any('moved or removed' in w.value for w in self.app.warning))
 
     def test_included_sample_enables_analysis_and_keeps_result_after_filter_change(self):
-        next(c for c in self.app.checkbox if c.label == 'Use the included presentation sample').check().run()
+        next(c for c in self.app.checkbox if c.label == 'Use the sample photo').check().run()
         self.assertFalse(self.app.button[0].disabled)
         data = (Path(__file__).resolve().parents[1]/'app/assets/presentation-sample.jpg').read_bytes()
         with tempfile.TemporaryDirectory() as folder, patch('ppe_compliance.detector.FrameDetector') as detector:
@@ -116,10 +114,10 @@ class StreamlitTests(unittest.TestCase):
             self.assertEqual(self.app.metric[0].value, '1')
 
     def test_new_upload_replaces_previously_selected_sample(self):
-        next(c for c in self.app.checkbox if c.label == 'Use the included presentation sample').check().run()
+        next(c for c in self.app.checkbox if c.label == 'Use the sample photo').check().run()
         data = cv2.imencode('.png', np.zeros((640, 640, 3), np.uint8))[1].tobytes()
         self.upload(data)
-        sample = next(c for c in self.app.checkbox if c.label == 'Use the included presentation sample')
+        sample = next(c for c in self.app.checkbox if c.label == 'Use the sample photo')
         self.assertFalse(sample.value)
         self.assertTrue(sample.disabled)
         with tempfile.TemporaryDirectory() as folder, patch('ppe_compliance.detector.FrameDetector') as detector:
@@ -215,7 +213,7 @@ class StreamlitTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('streamlit'), 'Optional Streamlit UI is not installed')
 class MissingModelTests(unittest.TestCase):
-    def test_missing_weights_shows_recovery_and_keeps_project_guide_available(self):
+    def test_missing_weights_shows_recovery_and_keeps_results_page_available(self):
         from streamlit.testing.v1 import AppTest
         root = Path(__file__).resolve().parents[1]
         original = Path.is_file
@@ -223,9 +221,9 @@ class MissingModelTests(unittest.TestCase):
             app = AppTest.from_file(str(root/'app/streamlit_app.py'), default_timeout=30).run()
             self.assertFalse(app.exception)
             self.assertTrue(any('model is missing' in error.value for error in app.error))
-            next(r for r in app.radio if r.label == 'Workspace').set_value('Project guide').run()
+            next(r for r in app.radio if r.label == 'Page').set_value('Model results').run()
             self.assertFalse(app.exception)
-            self.assertEqual(app.title[0].value, 'Inside the pipeline')
+            self.assertEqual(app.title[0].value, 'Model results')
 
 
 if __name__ == '__main__':
