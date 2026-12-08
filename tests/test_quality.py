@@ -175,5 +175,19 @@ class EvaluationTests(unittest.TestCase):
             score_workers([bad], [])
 
 
+class PhoneAddressTests(unittest.TestCase):
+    def test_phone_camera_address_accepts_what_users_type(self):
+        from ppe_compliance.interface import phone_camera_address
+        self.assertIsNone(phone_camera_address(''))
+        cases = {'  192.168.1.5:4747 ': 'http://192.168.1.5:4747/video',
+                 '192.168.1.5:4747/video': 'http://192.168.1.5:4747/video',
+                 'http://192.168.1.5:8080/': 'http://192.168.1.5:8080/video',
+                 'http://10.0.0.2:4747/mjpegfeed': 'http://10.0.0.2:4747/mjpegfeed',
+                 'rtsp://10.0.0.2:8554/live': 'rtsp://10.0.0.2:8554/live'}
+        for typed, expected in cases.items():
+            self.assertEqual(phone_camera_address(typed), expected)
+
+
 if __name__ == '__main__':
     unittest.main()
+
