@@ -79,23 +79,34 @@ if mode == 'Live camera':
     st.caption('Uses a camera connected to this computer.')
     left, right = st.columns([2, 1], gap='large')
     with left:
-        camera = st.number_input('Camera index', 0, 20, 0, step=1)
-        backend = st.selectbox('Camera backend', ['auto', 'msmf', 'dshow'])
-        resolution = st.selectbox('Capture quality', ['HD · 1280 × 720', 'Standard · 640 × 480', 'Full HD · 1920 × 1080'])
-        fps = st.select_slider('Requested camera FPS', [15, 24, 30, 60], value=30)
+        camera_type = st.radio('Camera', ['Laptop / USB camera', 'Phone camera (Wi-Fi)'], horizontal=True)
+        phone = camera_type == 'Phone camera (Wi-Fi)'
+        camera, backend, dimensions, fps, stream_url = 0, 'auto', (1280, 720), 30, None
+        if phone:
+            stream_url = st.text_input('Phone camera address', placeholder='http://192.168.1.5:4747/video',
+                help='DroidCam: http://PHONE-IP:4747/video · IP Webcam (Android): http://PHONE-IP:8080/video')
+            st.caption('Open the DroidCam or IP Webcam app on the phone, keep the phone and this laptop on the same '
+                       'Wi-Fi, and type the address the app shows. Close the DroidCam PC client first: the phone '
+                       'can only send video to one program at a time.')
+        else:
+            camera = st.number_input('Camera index', 0, 20, 0, step=1)
+            backend = st.selectbox('Camera backend', ['auto', 'msmf', 'dshow'])
+            resolution = st.selectbox('Capture quality', ['HD · 1280 × 720', 'Standard · 640 × 480', 'Full HD · 1920 × 1080'])
+            fps = st.select_slider('Requested camera FPS', [15, 24, 30, 60], value=30)
+            dimensions = {'HD · 1280 × 720': (1280, 720), 'Standard · 640 × 480': (640, 480), 'Full HD · 1920 × 1080': (1920, 1080)}[resolution]
         record = st.checkbox('Save analyzed frames', help='Records AI frames at 10 FPS playback; this is separate from smooth live display.')
-        dimensions = {'HD · 1280 × 720': (1280, 720), 'Standard · 640 × 480': (640, 480), 'Full HD · 1920 × 1080': (1920, 1080)}[resolution]
+        stream_url = (stream_url or '').strip() or None
         command = camera_command(ROOT, sys.executable, camera, backend, profile, *dimensions, fps, device, record, confidence,
-                                 auto_visibility=auto_visibility)
+                                 auto_visibility=auto_visibility, url=stream_url)
         browser_running = browser_job is not None and browser_job.running
         process = st.session_state.get('camera_process')
         running = process is not None and process.poll() is None
         if st.button('Start live camera' if location == 'In this browser' else 'Open camera monitor',
-                     type='primary', disabled=running or browser_running):
+                     type='primary', disabled=running or browser_running or (phone and not stream_url)):
             try:
                 if location == 'In this browser':
                     st.session_state.browser_preview = start_browser_preview(ROOT,sys.executable,
-                        kind='camera',source=int(camera),profile=profile,confidence=confidence,device=device,
+                        kind='camera',source=stream_url or int(camera),profile=profile,confidence=confidence,device=device,
                         backend=backend,width=dimensions[0],height=dimensions[1],fps=fps,record=record,pose_weights=POSE)
                     st.rerun()
                 OUTPUTS.mkdir(exist_ok=True)
@@ -115,8 +126,12 @@ if mode == 'Live camera':
             st.code(subprocess.list2cmdline(command), language='powershell')
     with right:
         st.markdown('**How to use the preview**')
-        st.write('1. Pick the camera number (usually 0 or 1).\n2. Click Start live camera.\n3. Wait a few seconds for the model to load.\n4. Click Stop live preview when you are done.')
-        st.caption('Close other apps that use the camera. If camera 0 does not work, try 1.')
+        if phone:
+            st.write('1. Start DroidCam (or IP Webcam) on the phone.\n2. Type the address it shows, ending in /video.\n3. Click Start live camera.\n4. Click Stop live preview when you are done.')
+            st.caption('Test: open the address in a browser on this laptop. If no video appears there, the app cannot see it either. University or guest Wi-Fi often blocks this; use a phone hotspot instead.')
+        else:
+            st.write('1. Pick the camera number (usually 0 or 1).\n2. Click Start live camera.\n3. Wait a few seconds for the model to load.\n4. Click Stop live preview when you are done.')
+            st.caption('Close other apps that use the camera. If camera 0 does not work, try 1.')
         if location == 'Desktop window':
             st.caption('The optional desktop window uses Tab to switch focus, F for fullscreen and Q/Esc to stop.')
     if browser_job is not None and browser_job.kind == 'camera':
