@@ -121,6 +121,24 @@ def prepare_browser_video(summary):
                              else 'annotated.mp4'))
 
 
+def phone_camera_address(text):
+    """Turn what a user types for a phone camera into a stream URL.
+
+    Accepts e.g. ``192.168.1.5:4747`` and returns ``http://192.168.1.5:4747/video``
+    (the path DroidCam and IP Webcam use). Returns None for empty input.
+    """
+    from urllib.parse import urlsplit
+    text = (text or '').strip()
+    if not text:
+        return None
+    if '://' not in text:
+        text = 'http://' + text
+    parts = urlsplit(text)
+    if parts.scheme.lower() in ('http', 'https') and parts.path in ('', '/'):
+        text = text.rstrip('/') + '/video'
+    return text
+
+
 def camera_command(root, python, camera=0, backend='auto', profile='Balanced',
                    width=1280, height=720, fps=30, device='cpu', record=False, confidence=.25,
                    auto_visibility=False, url=None):
