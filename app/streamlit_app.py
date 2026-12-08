@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import streamlit as st
 
-from ppe_compliance.interface import PROFILES, assess_image_bytes, prepare_browser_video, camera_command, decode_image_bytes
+from ppe_compliance.interface import PROFILES, assess_image_bytes, prepare_browser_video, camera_command, decode_image_bytes, phone_camera_address
 from ppe_compliance.video_pipeline import process_video
 from ppe_compliance.playback import playback_monitor
 from ppe_compliance.interface import recorded_review_source, recorded_review_command
@@ -95,7 +95,9 @@ if mode == 'Live camera':
             fps = st.select_slider('Requested camera FPS', [15, 24, 30, 60], value=30)
             dimensions = {'HD · 1280 × 720': (1280, 720), 'Standard · 640 × 480': (640, 480), 'Full HD · 1920 × 1080': (1920, 1080)}[resolution]
         record = st.checkbox('Save analyzed frames', help='Records AI frames at 10 FPS playback; this is separate from smooth live display.')
-        stream_url = (stream_url or '').strip() or None
+        stream_url = phone_camera_address(stream_url)
+        if stream_url:
+            st.caption(f'Using: {stream_url}')
         command = camera_command(ROOT, sys.executable, camera, backend, profile, *dimensions, fps, device, record, confidence,
                                  auto_visibility=auto_visibility, url=stream_url)
         browser_running = browser_job is not None and browser_job.running
@@ -115,6 +117,8 @@ if mode == 'Live camera':
                         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 st.success('Monitor starting on this computer. Press Q or Esc in its window to stop.')
                 st.rerun()
+            except ValueError as error:
+                st.error(f'Check the phone camera address: {error}')
             except OSError as error:
                 st.error(f'The monitor could not start: {error}')
         if running:
