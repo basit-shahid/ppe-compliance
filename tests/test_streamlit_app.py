@@ -75,6 +75,14 @@ class StreamlitTests(unittest.TestCase):
         self.assertEqual(self.app.title[0].value, 'Model results')
         self.assertEqual(self.app.metric[2].value, '90.2%')
 
+    def test_phone_camera_needs_an_address_before_start(self):
+        next(r for r in self.app.radio if r.label == 'Source').set_value('Live camera').run()
+        next(r for r in self.app.radio if r.label == 'Camera').set_value('Phone camera (Wi-Fi)').run()
+        self.assertFalse(self.app.exception)
+        self.assertTrue(self.app.button[0].disabled)
+        next(t for t in self.app.text_input if t.label == 'Phone camera address').input('http://192.168.1.5:4747/video').run()
+        self.assertFalse(self.app.button[0].disabled)
+
     def test_camera_launch_uses_confidence_setting(self):
         next(r for r in self.app.radio if r.label == 'Source').set_value('Live camera').run()
         next(r for r in self.app.radio if r.label == 'Preview location').set_value('Desktop window').run()
