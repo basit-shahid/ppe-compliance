@@ -93,6 +93,28 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(command[command.index('--image-size')+1], '640')
         self.assertEqual(command[command.index('--capture-fps')+1], '60')
 
+    def test_camera_command_uses_phone_stream_url(self):
+        url = 'http://192.168.1.5:4747/video'
+        command = camera_command(Path('root'), 'python.exe', url=url)
+        self.assertEqual(command[command.index('--url')+1], url)
+        for local_only in ('--camera', '--camera-backend', '--capture-width', '--capture-fps'):
+            self.assertNotIn(local_only, command)
+
+    def test_browser_preview_rejects_invalid_phone_address(self):
+        from ppe_compliance.browser_preview import start_browser_preview
+        with tempfile.TemporaryDirectory() as folder, patch('subprocess.Popen') as launch:
+            with self.assertRaises(ValueError):
+                start_browser_preview(folder, 'python', kind='camera', source='192.168.1.5:4747')
+            launch.assert_not_called()
+
+    def test_browser_preview_keeps_phone_address_as_stream(self):
+        from ppe_compliance.browser_preview import start_browser_preview
+        with tempfile.TemporaryDirectory() as folder, patch('subprocess.Popen') as launch:
+            job = start_browser_preview(folder, 'python', kind='camera', source=' http://192.168.1.5:4747/video ')
+            config = json.loads((Path(job.folder)/'config.json').read_text())
+            self.assertEqual(config['source'], 'http://192.168.1.5:4747/video')
+            launch.assert_called_once()
+
     def test_fps_request_reports_driver_readback(self):
         camera = PacedCamera()
         with patch('cv2.VideoCapture', return_value=camera):
