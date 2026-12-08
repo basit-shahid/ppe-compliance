@@ -58,7 +58,7 @@ class OverlayTests(unittest.TestCase):
         np.testing.assert_array_equal(frame, np.full_like(frame, 80))
         np.testing.assert_array_equal(annotated[160:350, 130:270], frame[160:350, 130:270])
         np.testing.assert_array_equal(annotated[-40:], frame[-40:])
-        self.assertLess(np.count_nonzero(np.any(annotated != frame, axis=2)), frame.shape[0]*frame.shape[1]*.025)
+        self.assertLess(np.count_nonzero(np.any(annotated != frame, axis=2)), frame.shape[0]*frame.shape[1]*.05)
 
     def test_dense_and_tiny_inputs_do_not_mutate_or_resize(self):
         for size in (8, 50, 640):

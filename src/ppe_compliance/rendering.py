@@ -1,4 +1,4 @@
-﻿"""Small worker markers; full evidence belongs in the accompanying report."""
+"""Draws worker boxes and status labels; full evidence is in the JSON report."""
 
 
 def confidence_label(value):
@@ -66,21 +66,27 @@ def draw_assessment(frame, assessment, detections, *, detail=False, show_scores=
         return [round(value*(width/coordinate_width if i % 2 == 0 else height/coordinate_height))
                 for i, value in enumerate(box)]
 
-    scale = max(.4, min(1.15, max(width, height) / 1600))
-    stroke = max(1, round(max(width, height) / 1000))
-    colors = {"PPE detected": (102, 206, 65), "potential violation": (85, 85, 239),
-              "review required": (60, 191, 245)}
+    longest = max(width, height)
+    # Thick, solid boxes stay visible on phone photos and when the frame is shrunk.
+    scale = max(.45, min(1.3, longest / 1100))
+    stroke = max(2, round(longest / 320))
+    weight = max(1, round(scale * 2))
+    # BGR status colours: green, red, amber.
+    colors = {"PPE detected": (60, 175, 40), "potential violation": (40, 40, 220),
+              "review required": (0, 170, 255)}
+    text_colors = {"PPE detected": (255, 255, 255), "potential violation": (255, 255, 255),
+                   "review required": (20, 20, 20)}
     occupied = []
     if detail:
         for detection in detections:
             if detection["class_name"].casefold() in {"helmet", "vest"}:
                 left, top, right, bottom = display_box(detection["bbox_xyxy"])
-                cv2.rectangle(image, (left, top), (right, bottom), (176, 154, 95), 1, cv2.LINE_AA)
+                cv2.rectangle(image, (left, top), (right, bottom), (255, 200, 0), max(1, stroke//2), cv2.LINE_AA)
                 label = detection['class_name'].capitalize()
                 if show_scores:
                     label += ' ' + confidence_label(detection.get('confidence'))
                 cv2.putText(image, label, (max(0, left), max(12, top-4)),
-                            cv2.FONT_HERSHEY_SIMPLEX, scale*.8, (240, 244, 248), 1, cv2.LINE_AA)
+                            cv2.FONT_HERSHEY_SIMPLEX, scale*.7, (255, 200, 0), weight, cv2.LINE_AA)
     for worker in assessment["workers"]:
         left, top, right, bottom = display_box(worker["bbox_xyxy"])
         left, right = max(0, min(width-1, left)), max(0, min(width-1, right))
@@ -88,34 +94,29 @@ def draw_assessment(frame, assessment, detections, *, detail=False, show_scores=
         if right <= left or bottom <= top:
             continue
         color = colors[worker["status"]]
-        corner = max(2, min(18, (right-left)//4, (bottom-top)//4))
-        for x, dx in ((left, 1), (right, -1)):
-            for y, dy in ((top, 1), (bottom, -1)):
-                cv2.line(image, (x, y), (x+dx*corner, y), color, stroke, cv2.LINE_AA)
-                cv2.line(image, (x, y), (x, y+dy*corner), color, stroke, cv2.LINE_AA)
+        cv2.rectangle(image, (left, top), (right, bottom), color, stroke, cv2.LINE_AA)
         text = worker_badge(worker, show_scores)
         if detail:
             text += f" | H: {worker['helmet']['state']} V: {worker['vest']['state']}"
-        while text and cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)[0][0] > width-10:
+        while text and cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, weight)[0][0] > width-10:
             text = text[:-1]
-        (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
-        bw, bh = min(width, tw+10), min(height, th+baseline+8)
+        (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, weight)
+        bw, bh = min(width, tw+12), min(height, th+baseline+10)
         x = max(0, min(left, width-bw))
         chosen = None
-        for proposed in (top-bh-3, top+3, bottom+3, bottom-bh-3):
+        for proposed in (top-bh, top+stroke, bottom-bh-stroke, bottom+1):
             y = max(0, min(proposed, height-bh))
             box = (x, y, x+bw, y+bh)
             if not any(box[0] < b[2]+2 and box[2]+2 > b[0] and
                        box[1] < b[3]+2 and box[3]+2 > b[1] for b in occupied):
                 chosen = box
                 break
-        # Dense crowds retain corners instead of stacking unreadable labels.
+        # Dense crowds keep their boxes instead of stacking unreadable labels.
         if chosen is None:
             continue
         occupied.append(chosen)
         x, y = chosen[:2]
-        cv2.rectangle(image, (x, y), (x+bw-1, y+bh-1), (28, 33, 40), -1)
-        cv2.rectangle(image, (x, y), (x+2, y+bh-1), color, -1)
-        cv2.putText(image, text, (x+6, y+th+3), cv2.FONT_HERSHEY_SIMPLEX,
-                    scale, (240, 244, 248), 1, cv2.LINE_AA)
+        cv2.rectangle(image, (x, y), (x+bw-1, y+bh-1), color, -1)
+        cv2.putText(image, text, (x+6, y+th+4), cv2.FONT_HERSHEY_SIMPLEX,
+                    scale, text_colors[worker["status"]], weight, cv2.LINE_AA)
     return image
