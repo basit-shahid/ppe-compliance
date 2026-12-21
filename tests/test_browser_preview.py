@@ -125,6 +125,20 @@ class BrowserPreviewTests(unittest.TestCase):
         self.assertEqual(decoded.shape,(100,160,3))
         self.assertEqual(job.snapshot()['status'],'stopped')
 
+    def test_locked_preview_status_recovers_on_next_frame(self):
+        job = self.job("camera")
+        def live(**options):
+            frame = np.zeros((30, 40, 3), np.uint8)
+            publish = options["on_preview"]
+            with patch("ppe_compliance.browser_preview.write_status", side_effect=PermissionError):
+                publish(frame, {"source_sequence": 1})
+            publish(frame, {"source_sequence": 2})
+            self.assertEqual(job.snapshot()["source_sequence"], 2)
+            return {"status": "stopped", "run_directory": "fixture"}
+        with patch("ppe_compliance.live_pipeline.process_live", side_effect=live):
+            run_worker(job.folder)
+        self.assertEqual(job.snapshot()["status"], "stopped")
+
     def test_worker_error_retains_actionable_message(self):
         job=self.job('camera')
         with patch('ppe_compliance.live_pipeline.process_live',side_effect=RuntimeError('camera busy')):

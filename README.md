@@ -1,5 +1,7 @@
 # PPE Vision: Worker PPE Compliance Detection
 
+[Run the four-minute live demo](docs/demo/README.md) with a crew photo, three real clips and a narrated walkthrough. The inspection summary offers CSV and Excel downloads alongside the JSON evidence.
+
 PPE Vision checks construction-site photos, videos and live cameras for **hard hats**
 and **high-visibility vests**, **worker by worker**. A fine-tuned YOLO11 detector
 finds people, helmets and vests. Our rule layer then matches each item to the worker

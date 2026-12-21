@@ -7,6 +7,7 @@ Start/Stop remains responsive and inference never calls Streamlit from a thread.
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,21 +15,22 @@ from time import monotonic, time, sleep
 from uuid import uuid4
 
 LEASE_SECONDS = 20.
+POLL_SECONDS = .15
 
 
-def atomic_write(path, data):
+def atomic_write(path, data, *, attempts=8):
     path = Path(path)
     temporary = path.with_name(path.name+'.tmp')
     try:
         temporary.write_bytes(data)
         # Windows readers can briefly hold a file without delete-sharing. Keep
         # the old complete snapshot until the reader closes; never truncate it.
-        for attempt in range(8):
+        for attempt in range(attempts):
             try:
                 temporary.replace(path)
                 break
             except PermissionError:
-                if attempt == 7:
+                if attempt + 1 == attempts:
                     raise
                 sleep(.003 * (attempt+1))
     finally:
@@ -36,7 +38,10 @@ def atomic_write(path, data):
 
 
 def write_status(folder, **state):
-    atomic_write(Path(folder)/'status.json', json.dumps(state, allow_nan=False).encode('utf-8'))
+    # Terminal status has no later refresh to recover a missed write.
+    attempts = 24 if state.get('status') in {'completed', 'stopped', 'failed'} else 8
+    atomic_write(Path(folder)/'status.json', json.dumps(state, allow_nan=False).encode('utf-8'),
+                 attempts=attempts)
 
 
 class BrowserPreview:
@@ -146,10 +151,15 @@ def run_worker(folder):
         ok, encoded = cv2.imencode('.jpg',frame,[cv2.IMWRITE_JPEG_QUALITY,85])
         if not ok:
             raise RuntimeError('Could not encode the browser preview image')
-        atomic_write(folder/'frame.jpg',encoded.tobytes())
-        write_status(folder,status='running',message=('Loading AI; the source preview is available.'
-            if info.get('loading') else 'Live preview is running in this browser.'),
-            updated_at=time(),**info)
+        try:
+            atomic_write(folder/'frame.jpg',encoded.tobytes())
+            write_status(folder,status='running',message=('Loading AI; the source preview is available.'
+                if info.get('loading') else 'Live preview is running in this browser.'),
+                updated_at=time(),**info)
+        except PermissionError:
+            # A busy reader can outlast the replace retries. Keep analyzing
+            # and publish the next frame instead of aborting the inspection.
+            return
         last_publish = now
 
     common = dict(weights=config['weights'],confidence=config['confidence'],image_size=config['image_size'],
@@ -161,13 +171,20 @@ def run_worker(folder):
             write_status(folder,status='stopped',message='Preview cancelled before startup.')
             return
         if config['kind']=='camera':
+            # Only this isolated camera process loads the live models. Let
+            # OpenMP workers sleep between kernels so capture and UI can run.
+            common["preview_fps"] = 10.
+            if config['device'] == 'cpu' and (os.cpu_count() or 1) <= 4:
+                os.environ.setdefault('KMP_BLOCKTIME', '0')
+                os.environ.setdefault('OMP_WAIT_POLICY', 'PASSIVE')
+                common["preview_fps"] = 1 / POLL_SECONDS
             from ppe_compliance.live_pipeline import process_live
             from ppe_compliance.video_pipeline import local_camera_context
             if isinstance(config['source'],str):
                 # Phone (DroidCam / IP Webcam) or CCTV stream: process_live opens it with FFmpeg.
-                summary = process_live(camera=config['source'],record=config['record'],preview_fps=10.,**common)
+                summary = process_live(camera=config['source'],record=config['record'],**common)
             else:
-                summary = process_live(camera=config['source'],record=config['record'],preview_fps=10.,
+                summary = process_live(camera=config['source'],record=config['record'],
                     capture_context_factory=lambda:local_camera_context(config['source'],config['backend'],
                         width=config['width'],height=config['height'],fps=config['fps']),**common)
         else:
@@ -201,7 +218,7 @@ def render_browser_preview(job):
     """Render and refresh only the live panel, not the whole upload form."""
     import streamlit as st
 
-    @st.fragment(run_every=.15 if job.running else None)
+    @st.fragment(run_every=POLL_SECONDS if job.running else None)
     def panel():
         try:
             job.heartbeat()
@@ -234,7 +251,9 @@ def render_browser_preview(job):
             if summary:
                 st.caption(f"Source frames: {summary.get('source_frames_played',summary.get('captured_frames',0))} · AI samples: {summary.get('processed_frames',0)} · Stop reason: {summary.get('stop_reason','—')}")
                 st.caption(f"Saved evidence: {summary.get('run_directory','outputs/')}")
-                if job.kind == 'video' and not active and status in {'completed', 'stopped'}:
+                if not active and status in {'completed', 'stopped'} and summary.get('run_directory'):
+                    from ppe_compliance.inspection_ui import show_inspection
+                    show_inspection(Path(summary['run_directory']), summary)
                     render_violation_gallery(summary)
             if status=='failed':
                 with st.expander('Preview diagnostic log',expanded=False):
