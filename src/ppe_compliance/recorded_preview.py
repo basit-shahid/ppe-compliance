@@ -528,7 +528,7 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
         'mean_playback_stage_ms':{k:v/played*1000 for k,v in stage_totals.items()} if played else {},
         'warmup_seconds':state['warmup_seconds'],'inference_cpu_threads':state['inference_threads'],
         'total_wall_seconds':perf_counter()-started,'worker_observations':dict(state['worker_observations']),
-        'automatic_visibility': bool(pose_weights), 'confirmed_violation_events': confirmed_violation_events,
+        'tracking_enabled': tracking, 'automatic_visibility': bool(pose_weights), 'confirmed_violation_events': confirmed_violation_events,
         'violation_snapshots': violation_snapshots,
         'detection_validation':{'rejected_count':state['rejected_count']},
         'analysis_latency_seconds':{'mean':state['latency_sum']/state['processed'] if state['processed'] else None,
@@ -540,4 +540,6 @@ def review_recorded_video(source, weights='models/best.pt', confidence=.25, imag
                'No scored movie export or audio playback. Source timestamps use nominal FPS, not variable-rate PTS.'}
     (run/'summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
     if error: raise RuntimeError(f'{error}; partial results: {run}')
+    from .reporting import save_inspection
+    save_inspection(run, summary)
     return summary

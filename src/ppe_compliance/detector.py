@@ -92,6 +92,7 @@ class FrameDetector:
         self.model_classes = dict(self.model.names)
         self.weights_sha256 = file_sha256(Path(weights)) if Path(weights).is_file() else None
         # Optional second model: pretrained COCO keypoints for automatic visibility.
+        self.pose_only_for_people = False
         self.pose = None
         self.pose_weights = None
         if pose_weights:
@@ -128,7 +129,12 @@ class FrameDetector:
                         "detection_validation": validation,
                         "note": "Object detections only. Use ppe assess with PPE-trained weights for worker-level evidence; this output contains no compliance decision."}
         if getattr(self, "pose", None) is not None:
-            report["poses"] = self.pose.estimate(frame)
+            # Pose can refine a person's PPE evidence but cannot create a worker.
+            if self.pose_only_for_people and not any(d["class_name"].casefold() == "person" for d in detections):
+                report["poses"] = []
+                report["pose_skipped_no_person"] = True
+            else:
+                report["poses"] = self.pose.estimate(frame)
             report["pose_weights"] = self.pose_weights
         return result, report
 

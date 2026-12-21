@@ -149,6 +149,9 @@ class LiveTests(unittest.TestCase):
     def test_skips_old_frames_without_duplicate_inference_or_model_reload(self):
         result=self.run_live()
         self.assertEqual(result["processed_frames"],3)
+        self.assertGreater(result["steady_assessment_fps"], 0)
+        self.assertEqual(result["worker_frame_intervals"], 2)
+        self.assertGreater(result["mean_worker_frame_interval_seconds"], 0)
         self.assertGreater(result["captured_frames"],result["processed_frames"])
         self.assertEqual(self.detector.sequences,sorted(set(self.detector.sequences)))
         self.assertTrue(any(b-a>1 for a,b in zip(self.detector.sequences,self.detector.sequences[1:])))
@@ -157,7 +160,7 @@ class LiveTests(unittest.TestCase):
 
     def test_preview_only_creates_summary_without_video_or_frame_log(self):
         result=self.run_live()
-        self.assertEqual({p.name for p in Path(result["run_directory"]).iterdir()},{"summary.json"})
+        self.assertEqual({p.name for p in Path(result["run_directory"]).iterdir()},{"summary.json", "inspection.csv", "inspection.xlsx"})
         self.assertFalse(result["recording_enabled"])
 
     def test_recording_contains_only_selected_frames_and_matching_jsonl(self):
@@ -185,9 +188,16 @@ class LiveTests(unittest.TestCase):
 
     def test_old_predictions_do_not_update_live_track_state(self):
         self.detector.delay=.06
-        result=self.run_live(tracking=True,max_frames=2,stale_after=.01)
+        result=self.run_live(tracking=True,max_frames=2,stale_after=.01,record=True)
         self.assertEqual(result['tracking']['tracks_created'],0)
         self.assertEqual(result['tracking_skipped_stale_results'],2)
+        self.assertEqual(result["worker_observations"]["review required"], 2)
+        self.assertEqual(result["worker_observations"]["PPE detected"], 0)
+        log = Path(result["run_directory"]) / "frames.jsonl"
+        for line in log.read_text().splitlines():
+            worker = json.loads(line)["assessment"]["workers"][0]
+            self.assertEqual(worker["instant_status"], "PPE detected")
+            self.assertEqual(worker["status"], "review required")
 
     def test_requested_capture_resolution_is_reported_and_camera_released(self):
         with patch('cv2.VideoCapture',return_value=self.camera), \

@@ -12,6 +12,7 @@ import streamlit as st
 from ppe_compliance.interface import PROFILES, assess_image_bytes, prepare_browser_video, camera_command, decode_image_bytes, phone_camera_address
 from ppe_compliance.video_pipeline import process_video
 from ppe_compliance.playback import playback_monitor
+from ppe_compliance.inspection_ui import show_inspection
 from ppe_compliance.interface import recorded_review_source, recorded_review_command
 from ppe_compliance.workspace import empty_stage, validation_view, worker_evidence
 from ppe_compliance.browser_preview import start_browser_preview, render_browser_preview, render_violation_gallery
@@ -276,15 +277,8 @@ if saved and saved[0] == fingerprint:
         st.warning(f"Ignored {validation['rejected_count']} malformed model detections. "
                    'Valid detections and source frames were retained; details are in the JSON reports.')
     if result['kind'] == 'image':
-        st.subheader('2. Results')
         assessment = result['assessment']
-        counts = assessment['summary']
-        metrics = st.columns(4)
-        for col, label, key in zip(metrics, ['Workers', 'PPE detected', 'Needs review', 'Potential violations'],
-                                    ['workers', 'PPE detected', 'review required', 'potential violation']):
-            col.metric(label, counts[key])
-        st.markdown('''<div class="legend"><span>PPE detected</span><span class="review">Review required</span>
-            <span class="violation">Potential violation</span></div>''', unsafe_allow_html=True)
+        show_inspection(run, assessment)
         annotated_tab, compare_tab, evidence_tab = st.tabs(['Annotated view', 'Source comparison', 'Worker evidence'])
         with annotated_tab:
             image_path = run/'annotated.png'
@@ -306,10 +300,8 @@ if saved and saved[0] == fingerprint:
         st.caption('P = person, H = helmet, V = vest: how confident the model is about each box.')
     else:
         summary = result['summary']
-        cols = st.columns(3)
-        cols[0].metric('Frames analyzed', summary['processed_frames'])
-        cols[1].metric('Processing FPS', f"{summary['end_to_end_processing_fps']:.1f}")
-        cols[2].metric('Playback FPS', f"{summary['output_fps']:.1f}")
+        show_inspection(run, summary)
+        st.caption(f"Processing {summary['end_to_end_processing_fps']:.1f} FPS · Playback {summary['output_fps']:.1f} FPS")
         if summary.get('processing_resolution'):
             w, h = summary['processing_resolution']
             st.caption(f'Analysis: {w} × {h} · Saved playback retains every processed source frame.')

@@ -41,7 +41,8 @@ class CliAssessmentTests(unittest.TestCase):
         self.run_cli()
         run = next(self.output.iterdir())
         self.assertEqual({p.name for p in run.iterdir()},
-                         {"annotated.jpg", "detections.json", "compliance.json", "visibility-template.json"})
+                         {"annotated.jpg", "detections.json", "compliance.json", "visibility-template.json",
+                          "inspection.csv", "inspection.xlsx"})
         result = json.loads((run / "compliance.json").read_text())
         self.assertEqual(result["summary"]["PPE detected"], 1)
         self.assertEqual(cv2.imread(str(run / "annotated.jpg")).shape, self.frame.shape)

@@ -580,4 +580,7 @@ def process_video(source, weights="models/best.pt", confidence=.25, image_size=6
     if failure is not None:
         location = f"; partial results: {run_dir}" if run_dir else ""
         raise RuntimeError(f"{error_text}{location}") from failure
+    from .reporting import save_inspection
+    if run_dir is not None:
+        save_inspection(run_dir, summary)
     return summary

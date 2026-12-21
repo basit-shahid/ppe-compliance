@@ -21,7 +21,7 @@ from ppe_compliance.association import AssociationRules
 from ppe_compliance.compliance import assess_detections
 from ppe_compliance.detector import FrameDetector
 from ppe_compliance.rendering import draw_assessment
-from ppe_compliance.tracking import WorkerTracker
+from ppe_compliance.tracking import REVIEW, WorkerTracker
 
 
 @dataclass(frozen=True)
@@ -156,7 +156,8 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
              "latency_sum":0., "latency_min":math.inf, "latency_max":0., "queue_sum":0.,
              "first_latency":None, "inference_started":None, "inference_finished":None,
              "model_load_seconds":None, "weights_sha256":None, "worker_observations":{}}
-    state.update(source_resolution=None,recording_resolution=None)
+    state.update(source_resolution=None, recording_resolution=None, pose_skips=0,
+                 first_result=None, last_result=None, person_seconds=0., person_frames=0)
     state.update(status_events_written=0,tracking_skipped_stale_results=0)
     state.update(rejected_detections=0, frames_with_rejections=0)
 
@@ -233,13 +234,24 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                 _, raw = detector.detect(image, f"{'stream:'+redact_url(camera) if stream else 'camera:'+str(camera)}#capture={packet.sequence}")
                 if stop.is_set():
                     break
-                assessment = assess_detections(raw, hashlib.sha256(packet.frame.tobytes()).hexdigest(), rules)
+                pixels = packet.frame if packet.frame.flags.c_contiguous else packet.frame.tobytes()
+                assessment = assess_detections(raw, hashlib.sha256(pixels).hexdigest(), rules)
                 assessment["detection_id_scope"] = "zero-based index into this analyzed frame's detections"
                 if tracker:
                     if perf_counter()-packet.received_at <= stale_after:
                         assessment = tracker.update(assessment,packet.received_at-started)
                     else:
-                        assessment["tracking_update_skipped"] = "Source too old for current live tracking state"
+                        # A late result bypasses temporal confirmation. Preserve the
+                        # model evidence without counting it as a tracked decision.
+                        reason = "Source too old for current live tracking state"
+                        assessment["tracking_update_skipped"] = reason
+                        for worker in assessment["workers"]:
+                            status = worker["status"]
+                            worker["instant_status"] = status
+                            worker["status"] = REVIEW
+                            worker["reasons"].insert(0, reason)
+                            assessment["summary"][status] -= 1
+                            assessment["summary"][REVIEW] += 1
                         state["tracking_skipped_stale_results"] += 1
                 annotated = draw_assessment(packet.frame, assessment, raw["detections"])
                 completed = perf_counter()
@@ -283,6 +295,15 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
                 state["queue_sum"] += prediction_started-packet.received_at
                 if state["first_latency"] is None:
                     state["first_latency"] = latency
+                    state["first_result"] = completed
+                    # Warm both predictors once so the first person never triggers a cold pose load.
+                    if pose_weights:
+                        detector.pose_only_for_people = True
+                if assessment["workers"] and state["last_result"] is not None:
+                    state["person_seconds"] += completed - state["last_result"]
+                    state["person_frames"] += 1
+                state["last_result"] = completed
+                state["pose_skips"] += int(raw.get("pose_skipped_no_person", False))
                 for key,value in assessment["summary"].items():
                     if key != "workers":
                         state["worker_observations"][key] = state["worker_observations"].get(key,0)+value
@@ -352,8 +373,10 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
             render_key = (packet.sequence if packet else -1,
                           result.source.sequence if result else -1, fresh, focus,
                           int(now*5), state["model_ready"])
+            # Avoid competing with cold model initialization for browser frames.
+            render_fps = min(preview_fps, 3.) if on_preview is not None and result is None else preview_fps
             if ((preview or on_preview is not None) and packet is not None and render_key != last_render_key
-                    and now-last_render_at >= 1/preview_fps):
+                    and now-last_render_at >= 1/render_fps):
                 if view == "dashboard":
                     from ppe_compliance.preview_ui import DashboardRenderer
 
@@ -431,6 +454,7 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
     count = state["processed"]
     active = ((state["inference_finished"] or ended)-state["inference_started"]) if state["inference_started"] else 0
     preview_seconds = preview_stopped-preview_started if preview_started is not None else 0.
+    steady_seconds = state["last_result"] - state["first_result"] if count > 1 else 0.
     packages = {}
     for name in ("ultralytics","torch","opencv-python","numpy"):
         try:
@@ -458,6 +482,11 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
         "captured_but_not_processed":state["captured"]-count,"intentional_frame_skipping":True,
         "total_wall_seconds":ended-started,"inference_active_seconds":active,
         "assessment_throughput_fps":count/active if active else 0.,
+        "steady_assessment_fps":(count-1)/steady_seconds if steady_seconds > 0 else None,
+        "pose_skipped_no_person_frames":state["pose_skips"],
+        "worker_frame_intervals":state["person_frames"],
+        "mean_worker_frame_interval_seconds":(state["person_seconds"] / state["person_frames"]
+                                              if state["person_frames"] else None),
         "preview_enabled":preview,"browser_preview_enabled":on_preview is not None,
         "preview_ticks":ticks,"unique_live_frames_displayed":shown_live,
         "distinct_recent_results_displayed":shown_results,"preview_active_seconds":preview_seconds,
@@ -473,4 +502,6 @@ def process_live(camera=0, weights="models/best.pt", confidence=.25, image_size=
     (run_dir/"summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     if error:
         raise RuntimeError(f"{error}; results: {run_dir}")
+    from .reporting import save_inspection
+    save_inspection(run_dir, summary)
     return summary
