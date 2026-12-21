@@ -1,0 +1,115 @@
+1
+00:00:00,320 --> 00:00:03,709
+Which worker would you check first? Look closely at the left edge
+
+2
+00:00:03,709 --> 00:00:04,439
+of this group.
+
+3
+00:00:05,237 --> 00:00:08,987
+This is PPE Vision. We built it to match hard hats and
+
+4
+00:00:08,987 --> 00:00:12,043
+high-visibility vests to individual workers.
+
+5
+00:00:12,862 --> 00:00:16,755
+We loaded this crew photo into the app, chose the Detail setting,
+
+6
+00:00:16,755 --> 00:00:18,132
+and ran the inspection.
+
+7
+00:00:18,945 --> 00:00:22,615
+Seven workers appeared in the results. Two had both items
+
+8
+00:00:22,615 --> 00:00:26,349
+matched. Four needed review. One triggered a helmet alert.
+
+9
+00:00:27,153 --> 00:00:30,616
+There’s a hard hat on the worker at the left edge. The model
+
+10
+00:00:30,616 --> 00:00:33,789
+missed it. That’s why a supervisor checks the evidence.
+
+11
+00:00:34,570 --> 00:00:38,125
+Our fine-tuned detector locates people and equipment. Pose
+
+12
+00:00:38,125 --> 00:00:41,803
+keypoints help check whether the head and torso are visible.
+
+13
+00:00:42,612 --> 00:00:47,094
+Now watch three real job site clips. Each runs for eight seconds.
+
+14
+00:00:47,094 --> 00:00:50,336
+We analyzed all sixty-four frames in each test.
+
+15
+00:00:51,153 --> 00:00:55,247
+The clearest view is on the roof. Watch the foreground worker. As
+
+16
+00:00:55,247 --> 00:00:57,640
+he turns, the vest is easier to match.
+
+17
+00:00:59,153 --> 00:01:03,010
+In this crowded briefing, people overlap. A helmet might belong
+
+18
+00:01:03,010 --> 00:01:05,704
+to somebody standing just behind the worker.
+
+19
+00:01:07,153 --> 00:01:10,896
+In the stairwell, sparks and shadows obscure the worker. The
+
+20
+00:01:10,896 --> 00:01:14,451
+system needs repeated evidence before it raises an alert.
+
+21
+00:01:15,237 --> 00:01:19,127
+Here’s the log for the stairwell. Two alerts, on the same track.
+
+22
+00:01:19,127 --> 00:01:22,897
+A supervisor can jump to the exact moment and check the frame.
+
+23
+00:01:23,695 --> 00:01:27,449
+We also tested fifteen photographs, including twelve from
+
+24
+00:01:27,449 --> 00:01:31,729
+Pakistan. Each result includes the original evidence and a reason
+
+25
+00:01:31,729 --> 00:01:32,848
+for the decision.
+
+26
+00:01:33,653 --> 00:01:37,811
+The review team can open the spreadsheet, filter the events, or
+
+27
+00:01:37,811 --> 00:01:40,780
+use the detailed JSON file for a closer look.
+
+28
+00:01:41,570 --> 00:01:45,435
+Go back to the first photo. The most useful question is simple.
+
+29
+00:01:45,435 --> 00:01:46,969
+What can we actually see?

@@ -273,6 +273,9 @@ def main() -> None:
             template = visibility_template(assessment["workers"], source_sha256)
             (run_dir / "visibility-template.json").write_text(json.dumps(template, indent=2), encoding="utf-8")
         (run_dir / "detections.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        if assessment is not None:
+            from .reporting import save_inspection
+            save_inspection(run_dir, assessment)
     except (ImportError, OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"{args.command.capitalize()} failed: {error}\n")
     print(assessment["note"] if assessment is not None else report["note"])

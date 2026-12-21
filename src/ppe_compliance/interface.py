@@ -83,6 +83,8 @@ def assess_image_bytes(data, weights, image_size=640, confidence=.25, device="cp
                                 ("visibility-template.json", visibility_template(assessment['workers'], assessment['source_sha256']))):
             (stage/filename).write_text(json.dumps(value, indent=2, allow_nan=False), encoding='utf-8')
         stage.replace(run)
+    from .reporting import save_inspection
+    save_inspection(run, assessment)
     return {"kind": "image", "run_directory": str(run), "assessment": assessment}
 
 

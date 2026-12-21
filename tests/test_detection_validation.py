@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -38,6 +38,20 @@ def controlled_detector(items):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_live_pose_optimization_requires_no_valid_person(self):
+        frame = np.zeros((640, 640, 3), np.uint8)
+        for items, skip in (([HELMET], True), ([PERSON], False), ([PERSON, HELMET, VEST], False)):
+            with self.subTest(skip=skip, items=len(items)):
+                detector = controlled_detector(items)
+                detector.pose_weights = "fixture"
+                detector.pose = Mock()
+                detector.pose.estimate.return_value = []
+                detector.pose_only_for_people = True
+                _, report = detector.detect(frame, "fixture")
+                self.assertEqual(report.get("pose_skipped_no_person", False), skip)
+                self.assertEqual(detector.pose.estimate.call_count, int(not skip))
+                self.assertEqual(report["poses"], [])
+
     def test_invalid_geometry_and_scores_rejected_without_fabricating_boxes(self):
         cases = [([10, 10, 10, 30], .9), ([30, 10, 10, 40], .9),
                  ([10, 30, 40, 10], .9), ([0, 0, float('nan'), 30], .9),

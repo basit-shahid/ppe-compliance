@@ -160,6 +160,9 @@ class WorkerTracker:
                 previous = track.confirmed
                 track.confirmed = instant
                 self._event(events,"status_changed",track,at,previous,"Consistent current observations")
+                if instant == VIOLATION:
+                    from .reporting import equipment
+                    events[-1]["helmet"], events[-1]["vest"] = equipment(worker)
             # Unknown evidence is never displayed as green, even during debounce.
             # A violation alarm also needs repeated evidence, so a single noisy
             # frame never raises it; meanwhile the worker is shown as review.
